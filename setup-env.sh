@@ -612,11 +612,13 @@ setup_minio() {
     sleep 3
     
     # Create bucket using mc inside the container
-    docker exec chord-minio mc alias set local http://localhost:9000 minioadmin "$MINIO_ROOT_PASSWORD" 2>/dev/null || \
-        docker exec chord-minio mc alias set local http://localhost:9000 minioadmin minioadmin 2>/dev/null || true
+    # Use the container's own root credentials (MINIO_ROOT_USER may not be minioadmin)
+    docker exec chord-minio sh -c 'mc alias set local http://localhost:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"' >/dev/null 2>&1 || true
     
     docker exec chord-minio mc mb local/chord-uploads --ignore-existing 2>/dev/null || true
-    docker exec chord-minio mc anonymous set download local/chord-uploads 2>/dev/null || true
+    # Objects are public-read; the bucket is not listable
+    echo '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::chord-uploads/*"]}]}' | \
+        docker exec -i chord-minio sh -c 'cat > /tmp/chord-public-read.json && mc anonymous set-json /tmp/chord-public-read.json local/chord-uploads' 2>/dev/null || true
     
     log_info "MinIO bucket ready"
 }

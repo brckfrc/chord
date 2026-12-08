@@ -85,12 +85,16 @@ sleep 5
 
 # Step 5: Create MinIO bucket
 log_info "Creating MinIO bucket..."
-docker run --rm --network chord_chord-network \
-    --entrypoint=/bin/sh \
-    minio/mc:latest \
-    -c "mc alias set myminio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD} && \
-        mc mb myminio/${MINIO_BUCKET_NAME:-chord-uploads} --ignore-existing && \
-        mc anonymous set download myminio/${MINIO_BUCKET_NAME:-chord-uploads}"
+# Uses mc inside the MinIO-compatible container (Silo ships it) with the container's own
+# root credentials. Anonymous access is read-only per object (s3:GetObject); the bucket
+# itself is not listable ("mc anonymous set download" would also allow ListBucket).
+BUCKET="${MINIO_BUCKET_NAME:-chord-uploads}"
+docker exec -i chord-minio sh -c "cat > /tmp/chord-public-read.json && \
+    mc alias set local http://localhost:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null && \
+    mc mb local/$BUCKET --ignore-existing && \
+    mc anonymous set-json /tmp/chord-public-read.json local/$BUCKET" <<JSON
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::$BUCKET/*"]}]}
+JSON
 
 log_success "MinIO bucket created"
 
