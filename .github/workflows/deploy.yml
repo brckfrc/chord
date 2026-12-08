@@ -187,6 +187,8 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          # Host key pin (server's ECDSA SHA256 fingerprint; Go SSH client offers ECDSA first). Empty secret = no check.
+          fingerprint: ${{ secrets.SSH_HOST_FINGERPRINT }}
           port: ${{ secrets.VPS_SSH_PORT }}
           envs: IMAGE_TAG,REGISTRY,REPO,DEPLOY_PATH,GHCR_TOKEN,GHCR_USER,COMPOSE_FILES,RateLimiting__AllowLoadTestBypass,RATELIMITING__ALLOWLOADTESTBYPASS
           script: |
@@ -223,6 +225,8 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          # Host key pin (server's ECDSA SHA256 fingerprint; Go SSH client offers ECDSA first). Empty secret = no check.
+          fingerprint: ${{ secrets.SSH_HOST_FINGERPRINT }}
           port: ${{ secrets.VPS_SSH_PORT }}
           envs: DEPLOY_PATH
           script: |
