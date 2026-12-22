@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Applies to every project under backend/. packages.lock.json records the transitive
+       packages too, so GitHub's dependency graph / Dependabot can see them.
+       After changing a PackageReference by hand: dotnet restore ChordAPI.Tests, commit the lock files. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+</Project>

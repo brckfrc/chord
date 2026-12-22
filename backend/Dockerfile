@@ -2,8 +2,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
 WORKDIR /src
 
-# Copy csproj and restore dependencies
-COPY ChordAPI.csproj ./
+# Copy csproj + lock file and restore dependencies (versions come from packages.lock.json)
+COPY ChordAPI.csproj Directory.Build.props packages.lock.json ./
 RUN dotnet restore
 
 # Copy everything else and build

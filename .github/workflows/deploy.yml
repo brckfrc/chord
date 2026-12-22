@@ -160,6 +160,52 @@ jobs:
           cache-to: type=gha,mode=max,scope=deploy-frontend
           labels: ${{ steps.meta.outputs.labels }}
 
+  # Scan the pushed images: red when a CRITICAL vulnerability already has a fix.
+  # Runs next to the deploy job and nothing may "needs:" it, so it cannot stop a deploy. Short
+  # timeout: the next deploy waits for this whole run (see concurrency above).
+  image-scan:
+    name: Image Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    timeout-minutes: 5
+    permissions:
+      packages: read
+    services:
+      # Trivy runs as a service because Renovate updates the digest here by itself, and because
+      # the runner gives services no docker.sock (a "container:" job or "docker://" step gets it).
+      # The shell only keeps it running until the scan step.
+      trivy:
+        image: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        options: --entrypoint sh --tty
+
+    steps:
+      - name: Log in to Container Registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull images
+        run: |
+          for name in api frontend; do
+            image="$REGISTRY/$GITHUB_REPOSITORY/$name:$GITHUB_SHA"
+            docker pull -q "$image"
+            docker save -o "$RUNNER_TEMP/$name.tar" "$image"
+          done
+
+      - name: Scan images
+        env:
+          TRIVY: ${{ job.services.trivy.id }}
+        run: |
+          status=0
+          for name in api frontend; do
+            echo "== $name"
+            docker cp "$RUNNER_TEMP/$name.tar" "$TRIVY:/tmp/image.tar"
+            docker exec "$TRIVY" trivy image --input /tmp/image.tar --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 || status=1
+          done
+          exit $status
+
   # Deploy to VPS (disabled until VPS is configured)
   deploy:
     name: Deploy to VPS

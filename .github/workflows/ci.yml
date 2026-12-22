@@ -50,7 +50,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           cache: true
-          cache-dependency-path: backend/**/*.csproj
+          cache-dependency-path: backend/**/packages.lock.json
 
       # The test project references ChordAPI.csproj, so restoring/building it
       # covers both projects (backend/ has no solution file).
@@ -145,3 +145,63 @@ jobs:
             type=registry,ref=ghcr.io/${{ github.repository }}/frontend:latest
           cache-to: type=gha,mode=max,scope=ci-frontend
 
+  # Image vulnerability scan: red when a CRITICAL vulnerability already has a fix.
+  # Pull requests only: Deploy needs a successful CI run on main, so a red scan here
+  # would block it. On main, deploy.yml scans the pushed images instead.
+  image-scan:
+    name: Image Scan (Trivy)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    needs: docker-build
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      # Trivy runs as a service because Renovate updates the digest here by itself, and because
+      # the runner gives services no docker.sock (a "container:" job or "docker://" step gets it).
+      # The shell only keeps it running until the scan step.
+      trivy:
+        image: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        options: --entrypoint sh --tty
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      # Same builds as above, served from their cache.
+      - name: Export Backend Image
+        uses: docker/build-push-action@v7.4.0
+        env:
+          SIXLABORS_LICENSE: ${{ secrets.SIXLABORS_LICENSE }}
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          outputs: type=docker,dest=${{ runner.temp }}/api.tar
+          secret-envs: |
+            sixlabors_lic=SIXLABORS_LICENSE
+          cache-from: type=gha,scope=ci-backend
+
+      - name: Export Frontend Image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          outputs: type=docker,dest=${{ runner.temp }}/frontend.tar
+          cache-from: type=gha,scope=ci-frontend
+
+      - name: Scan images
+        env:
+          TRIVY: ${{ job.services.trivy.id }}
+        run: |
+          status=0
+          for name in api frontend; do
+            echo "== $name"
+            docker cp "$RUNNER_TEMP/$name.tar" "$TRIVY:/tmp/image.tar"
+            docker exec "$TRIVY" trivy image --input /tmp/image.tar --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 || status=1
+          done
+          exit $status
