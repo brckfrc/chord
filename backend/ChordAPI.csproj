@@ -32,7 +32,7 @@
     <PackageReference Include="Minio" Version="7.0.0" />
     <PackageReference Include="Riok.Mapperly" Version="4.3.1" />
     <PackageReference Include="Livekit.Server.Sdk.Dotnet" Version="1.2.8" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
     <!-- Microsoft.Data.SqlClient (via EF Core SqlServer) still references a vulnerable 9.0.x
          (CVE-2026-84008, CVE-2026-70162). At runtime the shared-framework copy wins anyway;
