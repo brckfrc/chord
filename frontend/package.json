@@ -20,7 +20,7 @@
     "src/**/*.{ts,tsx}": "eslint"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.2.2",
+    "@hookform/resolvers": "^7.0.24",
     "@livekit/components-react": "^2.9.17",
     "@microsoft/signalr": "^10.0.0",
     "@reduxjs/toolkit": "^2.10.1",
@@ -28,7 +28,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "livekit-client": "^2.16.1",
-    "lucide-react": "^0.577.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-hook-form": "^7.66.0",
