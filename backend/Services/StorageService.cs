@@ -216,7 +216,10 @@ public class StorageService : IStorageService
         var index = fileUrl.IndexOf(bucketPath);
         if (index < 0) return null;
 
-        return fileUrl.Substring(index + bucketPath.Length);
+        // Avatar and icon URLs carry a ?v=<timestamp> suffix that is not part of the object name
+        var objectName = fileUrl.Substring(index + bucketPath.Length);
+        var queryIndex = objectName.IndexOf('?');
+        return queryIndex < 0 ? objectName : objectName.Substring(0, queryIndex);
     }
 }
 

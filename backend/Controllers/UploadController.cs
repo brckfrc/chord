@@ -170,7 +170,7 @@ public class UploadController : ControllerBase
 
             // Upload to MinIO
             var objectName = $"avatars/{userId}.webp";
-            var avatarUrl = await _storageService.UploadBytesAsync(processedImage, objectName, "image/webp");
+            var avatarUrl = WithVersion(await _storageService.UploadBytesAsync(processedImage, objectName, "image/webp"));
 
             // Update user's avatar URL in database
             var user = await _context.Users.FindAsync(userId);
@@ -251,7 +251,7 @@ public class UploadController : ControllerBase
 
             // Upload to MinIO
             var objectName = $"guilds/{guildId}/icon.webp";
-            var iconUrl = await _storageService.UploadBytesAsync(processedImage, objectName, "image/webp");
+            var iconUrl = WithVersion(await _storageService.UploadBytesAsync(processedImage, objectName, "image/webp"));
 
             // Update guild's icon URL in database
             guild.IconUrl = iconUrl;
@@ -268,5 +268,9 @@ public class UploadController : ControllerBase
             return StatusCode(500, new { message = "An error occurred while uploading the icon" });
         }
     }
-}
 
+    // Avatars and icons overwrite the same object, so the URL has to change for browsers
+    // to drop the cached image.
+    private static string WithVersion(string url) =>
+        $"{url}?v={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}";
+}
