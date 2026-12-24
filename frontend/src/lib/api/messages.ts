@@ -98,7 +98,7 @@ export const messagesApi = {
    */
   markChannelAsRead: async (channelId: string, messageId?: string): Promise<void> => {
     const params = messageId ? { messageId } : {}
-    await api.post(`/channels/${channelId}/mark-read`, null, { params })
+    await api.post(`/channels/${channelId}/messages/mark-read`, null, { params })
   },
 }
 
