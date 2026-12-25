@@ -12,11 +12,14 @@ namespace ChordAPI.Controllers;
 public class GuildsController : ControllerBase
 {
     private readonly IGuildService _guildService;
+    private readonly ILiveAccessService _liveAccessService;
     private readonly ILogger<GuildsController> _logger;
 
-    public GuildsController(IGuildService guildService, ILogger<GuildsController> logger)
+    public GuildsController(
+        IGuildService guildService, ILiveAccessService liveAccessService, ILogger<GuildsController> logger)
     {
         _guildService = guildService;
+        _liveAccessService = liveAccessService;
         _logger = logger;
     }
 
@@ -216,6 +219,7 @@ public class GuildsController : ControllerBase
         {
             var requesterId = GetCurrentUserId();
             await _guildService.RemoveMemberAsync(id, requesterId, userId);
+            await _liveAccessService.EndGuildAccessAsync(id, userId);
             return NoContent();
         }
         catch (KeyNotFoundException ex)

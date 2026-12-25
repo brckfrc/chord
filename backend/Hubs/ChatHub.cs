@@ -27,6 +27,18 @@ public class ChatHub : Hub
     // Connection tracking: connectionId -> userId
     private static readonly Dictionary<string, string> _connectionToUserId = new();
 
+    /// <summary>
+    /// Connections a user has open on this server instance
+    /// </summary>
+    public static IReadOnlyList<string> GetConnectionIds(Guid userId)
+    {
+        var id = userId.ToString();
+        lock (_connectionToUserId)
+        {
+            return _connectionToUserId.Where(c => c.Value == id).Select(c => c.Key).ToList();
+        }
+    }
+
     private class VoiceChannelUserInfo : IEquatable<VoiceChannelUserInfo>
     {
         public string UserId { get; set; } = string.Empty;

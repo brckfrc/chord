@@ -60,8 +60,8 @@ export const authApi = {
     return response.data
   },
 
-  logout: async (): Promise<void> => {
-    await api.post("/auth/logout")
+  logout: async (refreshToken: string | null): Promise<void> => {
+    await api.post("/auth/logout", { refreshToken })
   },
 
   updateStatus: async (data: UpdateStatusDto): Promise<UserDto> => {

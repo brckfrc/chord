@@ -64,6 +64,7 @@ builder.Services.AddScoped<IMentionService, MentionService>();
 builder.Services.AddScoped<IStorageService, StorageService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IVoiceService, VoiceService>();
+builder.Services.AddScoped<ILiveAccessService, LiveAccessService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IFriendshipService, FriendshipService>();

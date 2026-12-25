@@ -80,7 +80,7 @@ export const getCurrentUser = createAsyncThunk(
 
 export const logout = createAsyncThunk("auth/logout", async () => {
   try {
-    await authApi.logout();
+    await authApi.logout(localStorage.getItem("refreshToken"));
   } catch {
     // Ignore logout errors
   } finally {

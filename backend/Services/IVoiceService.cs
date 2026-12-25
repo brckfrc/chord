@@ -17,6 +17,11 @@ public interface IVoiceService
     Task<VoiceTokenResponseDto> GenerateTokenAsync(Guid userId, string username, Guid channelId);
 
     /// <summary>
+    /// Disconnect a user from a voice channel's room. Does nothing when the user is not in it.
+    /// </summary>
+    Task RemoveParticipantAsync(Guid userId, Guid channelId);
+
+    /// <summary>
     /// Check if a voice room is currently active
     /// </summary>
     /// <param name="channelId">Channel ID</param>

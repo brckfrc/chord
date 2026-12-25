@@ -3,6 +3,7 @@ using ChordAPI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace ChordAPI.Controllers;
 
@@ -132,16 +133,31 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Logout (client-side token deletion, optional endpoint)
+    /// Logout: ends the session of the refresh token in the body. Works with an expired access token.
+    /// Clients that send no body only delete their own tokens.
     /// </summary>
     [HttpPost("logout")]
-    [Authorize]
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public IActionResult Logout()
+    public async Task<IActionResult> Logout()
     {
-        // In a stateless JWT system, logout is primarily client-side
-        // (delete tokens from storage)
-        // Optionally, you could invalidate the refresh token in the database here
+        try
+        {
+            var dto = Request.HasJsonContentType() && Request.ContentLength != 0
+                ? await Request.ReadFromJsonAsync<RefreshTokenDto>()
+                : null;
+            await _authService.LogoutAsync(dto?.RefreshToken);
+        }
+        catch (JsonException)
+        {
+            return BadRequest(new { message = "Invalid request body" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during logout");
+            return StatusCode(500, new { message = "An error occurred during logout" });
+        }
+
         return Ok(new { message = "Logged out successfully" });
     }
 
