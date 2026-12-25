@@ -282,7 +282,9 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the decision tree and detailed 
 
 - BCrypt password hashing
 - JWT authentication with refresh tokens
-- Rate limiting (100 req/min)
+- Rate limiting per user, or per IP address when signed out (100 req/min; login and register 10 req/min per IP)
+  - The client address comes from the last `X-Forwarded-For` entry, accepted only from trusted proxies: loopback and private networks by default, or the CIDR list in `TRUSTED_PROXIES`
+  - Keep the API port reachable only through your reverse proxy (bind it to `127.0.0.1` or firewall it); anyone who reaches it from a trusted network can make up that header
 - CORS protection
 - Input validation (DataAnnotations)
 - SQL injection protection (EF Core)

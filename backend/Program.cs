@@ -207,6 +207,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Must run first: everything below should see the client's address, not the reverse proxy's
+app.UseForwardedHeaders(TrustedProxies.CreateOptions(Environment.GetEnvironmentVariable("TRUSTED_PROXIES")));
+
 app.UseHttpsRedirection();
 app.UseSerilogRequestLogging();
 
@@ -219,10 +222,11 @@ app.UseMiddleware<GlobalExceptionMiddleware>();
 // Audit log context
 app.UseMiddleware<AuditLogMiddleware>();
 
-// Rate limiting
+app.UseAuthentication();
+
+// Rate limiting: after authentication, signed-in users are counted by user ID
 app.UseMiddleware<RateLimitingMiddleware>();
 
-app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

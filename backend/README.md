@@ -132,6 +132,7 @@ cp .env.example .env
 | -------------------- | ------------------- | ---------------------- |
 | `DATABASE_NAME`      | ChordDB             | Database name          |
 | `CORS_ORIGINS`       | localhost:5173      | Allowed frontend URLs  |
+| `TRUSTED_PROXIES`    | private networks    | CIDR list of reverse proxies whose `X-Forwarded-For` is accepted |
 | `MINIO_ENDPOINT`     | localhost:9000      | MinIO endpoint         |
 | `LIVEKIT_API_KEY`    | devkey              | LiveKit API key        |
 | `LIVEKIT_API_SECRET` | (generated)         | LiveKit API secret     |

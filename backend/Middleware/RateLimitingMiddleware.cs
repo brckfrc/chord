@@ -7,8 +7,9 @@ public class RateLimitingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<RateLimitingMiddleware> _logger;
-    private static readonly ConcurrentDictionary<string, ClientRequestInfo> _clients = new();
+    private readonly ConcurrentDictionary<string, ClientRequestInfo> _clients = new();
     private readonly int _requestLimit;
+    private readonly int _authRequestLimit;
     private readonly TimeSpan _timeWindow;
     private readonly bool _allowLoadTestBypass;
 
@@ -22,6 +23,8 @@ public class RateLimitingMiddleware
         
         // Default: 100 requests per minute
         _requestLimit = configuration.GetValue<int>("RateLimiting:RequestLimit", 100);
+        // Login and register, per IP address
+        _authRequestLimit = configuration.GetValue<int>("RateLimiting:AuthRequestLimit", 10);
         _timeWindow = TimeSpan.FromSeconds(configuration.GetValue<int>("RateLimiting:TimeWindowSeconds", 60));
         _allowLoadTestBypass = configuration.GetValue<bool>("RateLimiting:AllowLoadTestBypass", false);
     }
@@ -43,53 +46,62 @@ public class RateLimitingMiddleware
             return;
         }
 
-        var clientId = GetClientIdentifier(context);
-        var clientInfo = _clients.GetOrAdd(clientId, _ => new ClientRequestInfo());
+        // Guessing passwords must not get easier with an account, so login and register always count per IP
+        var isAuthAttempt = IsAuthAttempt(context.Request);
+        var clientId = isAuthAttempt ? $"auth:{GetIpAddress(context)}" : GetClientIdentifier(context);
+        var retryAfter = CountRequest(clientId, isAuthAttempt ? _authRequestLimit : _requestLimit);
 
-        await clientInfo.Semaphore.WaitAsync();
-        try
+        if (retryAfter != null)
         {
-            var now = DateTime.UtcNow;
-            
-            // Remove old requests outside the time window
-            clientInfo.RequestTimestamps.RemoveAll(timestamp => now - timestamp > _timeWindow);
+            _logger.LogWarning("Rate limit exceeded for client: {ClientId}", clientId);
 
-            if (clientInfo.RequestTimestamps.Count >= _requestLimit)
+            context.Response.StatusCode = (int)HttpStatusCode.TooManyRequests;
+            context.Response.Headers["Retry-After"] = retryAfter.ToString();
+
+            await context.Response.WriteAsJsonAsync(new
             {
-                _logger.LogWarning("Rate limit exceeded for client: {ClientId}", clientId);
-                
-                context.Response.StatusCode = (int)HttpStatusCode.TooManyRequests;
-                context.Response.ContentType = "application/json";
-                
-                var retryAfter = (int)(_timeWindow.TotalSeconds - (now - clientInfo.RequestTimestamps[0]).TotalSeconds);
-                context.Response.Headers["Retry-After"] = retryAfter.ToString();
-                
-                var response = new
-                {
-                    statusCode = 429,
-                    message = "Too many requests. Please try again later.",
-                    retryAfter = retryAfter
-                };
-                
-                await context.Response.WriteAsJsonAsync(response);
-                return;
-            }
-
-            clientInfo.RequestTimestamps.Add(now);
-        }
-        finally
-        {
-            clientInfo.Semaphore.Release();
+                statusCode = 429,
+                message = "Too many requests. Please try again later.",
+                retryAfter
+            });
+            return;
         }
 
-        // Cleanup old clients every 1000 requests
+        await _next(context);
+    }
+
+    /// <summary>
+    /// Counts the request, or returns the seconds to wait if the client is over the limit
+    /// </summary>
+    private int? CountRequest(string clientId, int limit)
+    {
         if (_clients.Count > 1000)
         {
             CleanupOldClients();
         }
 
-        await _next(context);
+        var clientInfo = _clients.GetOrAdd(clientId, _ => new ClientRequestInfo());
+        lock (clientInfo)
+        {
+            var now = DateTime.UtcNow;
+
+            // Remove old requests outside the time window
+            clientInfo.RequestTimestamps.RemoveAll(timestamp => now - timestamp > _timeWindow);
+
+            if (clientInfo.RequestTimestamps.Count >= limit)
+            {
+                return (int)Math.Ceiling((_timeWindow - (now - clientInfo.RequestTimestamps[0])).TotalSeconds);
+            }
+
+            clientInfo.RequestTimestamps.Add(now);
+            return null;
+        }
     }
+
+    private static bool IsAuthAttempt(HttpRequest request) =>
+        HttpMethods.IsPost(request.Method)
+        && (request.Path.StartsWithSegments("/api/auth/login")
+            || request.Path.StartsWithSegments("/api/auth/register"));
 
     private string GetClientIdentifier(HttpContext context)
     {
@@ -101,21 +113,28 @@ public class RateLimitingMiddleware
         }
 
         // Fall back to IP address
-        var ipAddress = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        return $"ip:{ipAddress}";
+        return $"ip:{GetIpAddress(context)}";
     }
+
+    // The client's address, UseForwardedHeaders has already replaced the proxy's
+    private static string GetIpAddress(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     private void CleanupOldClients()
     {
         var now = DateTime.UtcNow;
-        var keysToRemove = _clients
-            .Where(kvp => kvp.Value.RequestTimestamps.All(ts => now - ts > _timeWindow))
-            .Select(kvp => kvp.Key)
-            .ToList();
-
-        foreach (var key in keysToRemove)
+        foreach (var (key, clientInfo) in _clients)
         {
-            _clients.TryRemove(key, out _);
+            bool isIdle;
+            lock (clientInfo)
+            {
+                isIdle = clientInfo.RequestTimestamps.All(ts => now - ts > _timeWindow);
+            }
+
+            if (isIdle)
+            {
+                _clients.TryRemove(key, out _);
+            }
         }
     }
 
@@ -148,6 +167,5 @@ public class RateLimitingMiddleware
 public class ClientRequestInfo
 {
     public List<DateTime> RequestTimestamps { get; set; } = new();
-    public SemaphoreSlim Semaphore { get; set; } = new(1, 1);
 }
 
