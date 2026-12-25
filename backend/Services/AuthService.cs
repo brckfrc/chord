@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using ChordAPI.Data;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
@@ -101,9 +103,7 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("Invalid refresh token");
         }
 
-        // Find user with this refresh token
-        var user = await _context.Users
-            .FirstOrDefaultAsync(u => u.RefreshToken == refreshToken);
+        var user = await FindByRefreshTokenAsync(refreshToken);
 
         if (user == null)
         {
@@ -120,6 +120,28 @@ public class AuthService : IAuthService
 
         // Generate new tokens
         return await GenerateTokenResponseAsync(user);
+    }
+
+    public async Task LogoutAsync(string? refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return;
+        }
+
+        var user = await FindByRefreshTokenAsync(refreshToken);
+
+        // Not found: already logged out, or another device has signed in since
+        if (user == null)
+        {
+            return;
+        }
+
+        user.RefreshToken = null;
+        user.RefreshTokenExpiresAt = null;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("User logged out: {Username} ({UserId})", user.Username, user.Id);
     }
 
     public async Task<UserDto?> GetCurrentUserAsync(Guid userId)
@@ -183,8 +205,8 @@ public class AuthService : IAuthService
         var expiryMinutes = int.Parse(Environment.GetEnvironmentVariable("JWT_EXPIRY_MINUTES") ?? "60");
         var refreshExpiryDays = int.Parse(Environment.GetEnvironmentVariable("JWT_REFRESH_TOKEN_EXPIRY_DAYS") ?? "7");
 
-        // Save refresh token to database
-        user.RefreshToken = refreshToken;
+        // Save the refresh token's hash to the database
+        user.RefreshToken = HashRefreshToken(refreshToken);
         user.RefreshTokenExpiresAt = DateTime.UtcNow.AddDays(refreshExpiryDays);
         await _context.SaveChangesAsync();
 
@@ -196,5 +218,26 @@ public class AuthService : IAuthService
             User = user.ToDto()
         };
     }
-}
 
+    // Only a hash of the refresh token is stored. The prefix tells it apart from tokens saved
+    // before hashing, which keep working until their next refresh.
+    private const string RefreshTokenHashPrefix = "sha256:";
+
+    private static string HashRefreshToken(string refreshToken)
+    {
+        return RefreshTokenHashPrefix + Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
+    }
+
+    private async Task<User?> FindByRefreshTokenAsync(string refreshToken)
+    {
+        // A stored hash is not a token
+        if (refreshToken.StartsWith(RefreshTokenHashPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var hash = HashRefreshToken(refreshToken);
+        return await _context.Users
+            .FirstOrDefaultAsync(u => u.RefreshToken == hash || u.RefreshToken == refreshToken);
+    }
+}

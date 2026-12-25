@@ -43,7 +43,7 @@ public class VoiceService : IVoiceService
                     CanSubscribe = true,
                     CanPublishData = true
                 })
-                .WithTtl(TimeSpan.FromHours(24)); // Token valid for 24 hours
+                .WithTtl(TimeSpan.FromMinutes(10)); // Only for connecting; LiveKit renews it for connected clients
 
             var jwt = token.ToJwt();
 
@@ -62,6 +62,30 @@ public class VoiceService : IVoiceService
         {
             _logger.LogError(ex, "Failed to generate LiveKit token for user {UserId}", userId);
             throw new InvalidOperationException("Failed to generate voice token", ex);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task RemoveParticipantAsync(Guid userId, Guid channelId)
+    {
+        try
+        {
+            // The server API uses http(s) on the same address as the websocket
+            var client = new RoomServiceClient(
+                _liveKitUrl.Replace("ws://", "http://").Replace("wss://", "https://"), _apiKey, _apiSecret);
+            await client.RemoveParticipant(new RoomParticipantIdentity
+            {
+                Room = GetRoomName(channelId),
+                Identity = userId.ToString()
+            }).WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        catch (TwirpException ex) when (ex.Status == 404)
+        {
+            // Not in the room
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to remove user {UserId} from the room of channel {ChannelId}", userId, channelId);
         }
     }
 

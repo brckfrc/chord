@@ -238,6 +238,20 @@ EOF
     log_success "Caddy updated to route to $stack stack"
 }
 
+# The registry sometimes drops the connection halfway through a pull
+pull_image() {
+    local image=$1
+    local attempt
+
+    for attempt in 1 2 3; do
+        docker pull "$image" && return 0
+        log_warn "Pull failed (attempt $attempt of 3): $image"
+        sleep $((attempt * 5))
+    done
+    log_error "Could not pull $image"
+    return 1
+}
+
 deploy_stack() {
     local stack=$1
     
@@ -259,8 +273,8 @@ deploy_stack() {
     
     # Pull new images
     log_info "Pulling new images..."
-    docker pull "${REGISTRY}/${GITHUB_REPO}/api:${IMAGE_TAG}"
-    docker pull "${REGISTRY}/${GITHUB_REPO}/frontend:${IMAGE_TAG}"
+    pull_image "${REGISTRY}/${GITHUB_REPO}/api:${IMAGE_TAG}"
+    pull_image "${REGISTRY}/${GITHUB_REPO}/frontend:${IMAGE_TAG}"
     
     # Start the stack (include infra so sqlserver etc. are in the project for depends_on)
     log_info "Starting $stack stack..."

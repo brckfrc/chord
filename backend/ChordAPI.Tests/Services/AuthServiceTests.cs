@@ -278,9 +278,95 @@ public class AuthServiceTests : IDisposable
         Assert.Equal(expectedToken, result.AccessToken);
         Assert.Equal(expectedRefreshToken, result.RefreshToken);
 
-        // Verify refresh token was updated in database
+        // Verify refresh token was updated in database, as a hash
         var updatedUser = await _context.Users.FindAsync(user.Id);
-        Assert.Equal(expectedRefreshToken, updatedUser!.RefreshToken);
+        Assert.StartsWith("sha256:", updatedUser!.RefreshToken);
+        Assert.DoesNotContain(expectedRefreshToken, updatedUser.RefreshToken);
+    }
+
+    [Fact]
+    public async Task RefreshTokenAsync_TokenFromLogin_WorksOnce()
+    {
+        var user = await AddUserAsync();
+        SetupTokens("first", "second");
+        await LoginAsync(user);
+
+        var result = await _authService.RefreshTokenAsync("first");
+
+        Assert.Equal("second", result.RefreshToken);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _authService.RefreshTokenAsync("first"));
+    }
+
+    [Fact]
+    public async Task RefreshTokenAsync_StoredHash_IsNotAccepted()
+    {
+        var user = await AddUserAsync();
+        SetupTokens("first");
+        await LoginAsync(user);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => _authService.RefreshTokenAsync(user.RefreshToken!));
+    }
+
+    [Fact]
+    public async Task LogoutAsync_EndsSession()
+    {
+        var user = await AddUserAsync();
+        SetupTokens("first");
+        await LoginAsync(user);
+
+        await _authService.LogoutAsync("first");
+
+        Assert.Null(user.RefreshToken);
+        Assert.Null(user.RefreshTokenExpiresAt);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _authService.RefreshTokenAsync("first"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("first")] // replaced by a later login
+    public async Task LogoutAsync_OtherOrMissingToken_KeepsCurrentSession(string? token)
+    {
+        var user = await AddUserAsync();
+        SetupTokens("first", "second", "third");
+        await LoginAsync(user);
+        await LoginAsync(user);
+
+        await _authService.LogoutAsync(token);
+
+        Assert.Equal("third", (await _authService.RefreshTokenAsync("second")).RefreshToken);
+    }
+
+    private async Task<User> AddUserAsync()
+    {
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Username = "testuser",
+            Email = "test@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("password"),
+            DisplayName = "Test User",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+        return user;
+    }
+
+    private Task<TokenResponseDto> LoginAsync(User user)
+    {
+        return _authService.LoginAsync(new LoginDto { EmailOrUsername = user.Username, Password = "password" });
+    }
+
+    private void SetupTokens(params string[] refreshTokens)
+    {
+        _jwtServiceMock.Setup(x => x.GenerateAccessToken(It.IsAny<User>())).Returns("jwt");
+        var sequence = _jwtServiceMock.SetupSequence(x => x.GenerateRefreshToken());
+        foreach (var token in refreshTokens)
+        {
+            sequence.Returns(token);
+        }
     }
 
     [Fact]
