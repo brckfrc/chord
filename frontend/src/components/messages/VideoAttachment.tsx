@@ -141,14 +141,14 @@ export function VideoAttachment({ attachment, className }: VideoAttachmentProps)
               className="absolute inset-0 flex items-center justify-center cursor-pointer"
               onClick={togglePlay}
             >
-              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center hover:bg-white/30 transition-colors">
+              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-xs flex items-center justify-center hover:bg-white/30 transition-colors">
                 <Play className="w-8 h-8 text-white ml-1" fill="white" />
               </div>
             </div>
           )}
 
           {/* Controls */}
-          <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute bottom-0 left-0 right-0 p-3 bg-linear-to-t from-black/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
             {/* Progress bar */}
             <div className="mb-2">
               <input

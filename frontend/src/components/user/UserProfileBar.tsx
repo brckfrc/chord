@@ -58,10 +58,10 @@ export function UserProfileBar({ compact = false }: UserProfileBarProps) {
     if (compact) {
         // Compact version for narrow sidebars (like GuildSidebar)
         return (
-            <div className="h-14 bg-[#232428] px-2 py-1.5 flex items-center justify-between border-t border-border flex-shrink-0">
+            <div className="h-14 bg-[#232428] px-2 py-1.5 flex items-center justify-between border-t border-border shrink-0">
                 <div
                     ref={userInfoRef}
-                    className="relative flex-shrink-0 cursor-pointer px-2 py-1.5 rounded-md transition-colors hover:bg-[#2f3136]"
+                    className="relative shrink-0 cursor-pointer px-2 py-1.5 rounded-md transition-colors hover:bg-[#2f3136]"
                     onClick={() => setIsStatusModalOpen(true)}
                 >
                     <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">
@@ -76,7 +76,7 @@ export function UserProfileBar({ compact = false }: UserProfileBarProps) {
                         />
                     )}
                 </div>
-                <div className="flex items-center gap-1 flex-shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                     <Button
                         variant="ghost"
                         size="icon"
@@ -221,7 +221,7 @@ export function UserProfileBar({ compact = false }: UserProfileBarProps) {
                 className="flex items-center gap-2 flex-1 min-w-0 px-2 py-1.5 rounded-md cursor-pointer transition-colors hover:bg-[#2f3136]"
                 onClick={() => setIsStatusModalOpen(true)}
             >
-                <div className="relative flex-shrink-0">
+                <div className="relative shrink-0">
                     <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">
                         {user?.displayName?.charAt(0).toUpperCase() || "U"}
                     </div>
@@ -245,7 +245,7 @@ export function UserProfileBar({ compact = false }: UserProfileBarProps) {
                 )}
             </div>
             </div>
-            <div className="flex items-center gap-1 flex-shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
                 <Button
                     variant="ghost"
                     size="icon"

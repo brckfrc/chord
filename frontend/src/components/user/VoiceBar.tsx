@@ -129,7 +129,7 @@ export function VoiceBar() {
     )}>
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {/* Connection Status Icon */}
-        <div className="flex-shrink-0">{getConnectionIcon()}</div>
+        <div className="shrink-0">{getConnectionIcon()}</div>
 
         {/* Channel Info */}
         <div className="flex-1 min-w-0">

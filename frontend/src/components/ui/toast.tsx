@@ -16,7 +16,7 @@ const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
       <div
         ref={ref}
         className={cn(
-          "group pointer-events-auto relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-md border p-6 pr-8 shadow-lg transition-all",
+          "group pointer-events-auto relative flex w-full items-center justify-between overflow-hidden rounded-md border p-6 pr-8 shadow-lg transition-all",
           variant === "destructive"
             ? "border-destructive bg-destructive text-destructive-foreground"
             : "border-border bg-background text-foreground"
@@ -33,7 +33,7 @@ const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
         </div>
         {onClose && (
           <button
-            className="absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-none focus:ring-2 group-hover:opacity-100"
+            className="absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 group-hover:opacity-100"
             onClick={onClose}
           >
             <X className="h-4 w-4" />

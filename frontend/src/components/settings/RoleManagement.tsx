@@ -262,7 +262,7 @@ function RoleModal({ open, onOpenChange, title, role, onSubmit }: RoleModalProps
                                 id="color"
                                 value={color}
                                 onChange={(e) => setColor(e.target.value)}
-                                className="w-10 h-10 rounded cursor-pointer"
+                                className="w-10 h-10 rounded cursor-pointer bg-[ButtonFace]"
                             />
                             <Input
                                 value={color}

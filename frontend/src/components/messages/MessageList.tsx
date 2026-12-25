@@ -50,9 +50,9 @@ export function MessageList({ channelId }: MessageListProps) {
         const messageElement = document.getElementById(`message-${messageId}`)
         if (messageElement) {
           messageElement.scrollIntoView({ behavior: "smooth", block: "center" })
-          messageElement.classList.add("ring-2", "ring-blue-500", "ring-opacity-50")
+          messageElement.classList.add("ring-2", "ring-blue-500/50")
           setTimeout(() => {
-            messageElement.classList.remove("ring-2", "ring-blue-500", "ring-opacity-50")
+            messageElement.classList.remove("ring-2", "ring-blue-500/50")
           }, 2000)
           // Remove message param from URL
           searchParams.delete("message")

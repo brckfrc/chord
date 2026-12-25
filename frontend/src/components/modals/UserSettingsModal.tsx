@@ -387,7 +387,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
         </DialogHeader>
         <div className="flex flex-1 min-h-0">
           {/* Sidebar */}
-          <div className="w-60 border-r bg-muted/30 flex-shrink-0 overflow-y-auto">
+          <div className="w-60 border-r bg-muted/30 shrink-0 overflow-y-auto">
             <div className="p-4 space-y-1">
               {categories.map((category) => {
                 const Icon = category.icon

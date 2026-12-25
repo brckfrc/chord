@@ -99,9 +99,11 @@ export function Register() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-2">
-            <label htmlFor="email" className="text-sm font-medium">
-              Email
-            </label>
+            <div>
+              <label htmlFor="email" className="text-sm font-medium">
+                Email
+              </label>
+            </div>
             <Input
               id="email"
               type="email"
@@ -114,9 +116,11 @@ export function Register() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="username" className="text-sm font-medium">
-              Username
-            </label>
+            <div>
+              <label htmlFor="username" className="text-sm font-medium">
+                Username
+              </label>
+            </div>
             <Input
               id="username"
               type="text"
@@ -131,9 +135,11 @@ export function Register() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="displayName" className="text-sm font-medium">
-              Display Name
-            </label>
+            <div>
+              <label htmlFor="displayName" className="text-sm font-medium">
+                Display Name
+              </label>
+            </div>
             <Input
               id="displayName"
               type="text"
@@ -148,9 +154,11 @@ export function Register() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="password" className="text-sm font-medium">
-              Password
-            </label>
+            <div>
+              <label htmlFor="password" className="text-sm font-medium">
+                Password
+              </label>
+            </div>
             <Input
               id="password"
               type="password"
@@ -165,9 +173,11 @@ export function Register() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="confirmPassword" className="text-sm font-medium">
-              Confirm Password
-            </label>
+            <div>
+              <label htmlFor="confirmPassword" className="text-sm font-medium">
+                Confirm Password
+              </label>
+            </div>
             <Input
               id="confirmPassword"
               type="password"

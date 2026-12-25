@@ -195,7 +195,7 @@ export function UserVoiceModal({
           {/* User Header */}
           <div className="px-4 py-3 bg-[#2f3136] border-b border-border">
             <div className="flex items-center gap-3">
-              <div className="relative flex-shrink-0">
+              <div className="relative shrink-0">
                 <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-base">
                   {user.displayName.charAt(0).toUpperCase()}
                 </div>

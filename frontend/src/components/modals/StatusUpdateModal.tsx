@@ -170,7 +170,7 @@ export function StatusUpdateModal({ open, onOpenChange, anchorRef }: StatusUpdat
                 (isLoading || selectedStatus === option.value) && "opacity-50 cursor-not-allowed"
               )}
             >
-              <div className={cn("w-3 h-3 rounded-full flex-shrink-0", option.color)} />
+              <div className={cn("w-3 h-3 rounded-full shrink-0", option.color)} />
               <span>{option.label}</span>
               {selectedStatus === option.value && (
                 <Check className="ml-auto h-4 w-4" />
