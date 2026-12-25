@@ -61,8 +61,9 @@ export function DMView() {
   useEffect(() => {
     if (!channelId || !isChatConnected) return
 
+    // The server sends messages of every DM to the user, not only of the open one
     const handleDMReceiveMessage = (message: DirectMessageDto) => {
-      dispatch(addDMMessage({ dmId: channelId, message }))
+      dispatch(addDMMessage({ dmId: message.channelId, message }))
     }
 
     const handleDMMessageEdited = (message: DirectMessageDto) => {
