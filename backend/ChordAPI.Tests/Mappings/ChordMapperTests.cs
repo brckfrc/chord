@@ -35,6 +35,7 @@ public class ChordMapperTests
         Assert.Equal("someone", dto.Username);
         Assert.Equal("Some One", dto.DisplayName);
         Assert.Equal(UserStatus.Idle, dto.Status);
+        Assert.Equal(string.Empty, dto.Email);
         Assert.DoesNotContain(Email, JsonSerializer.Serialize(dto));
     }
 
