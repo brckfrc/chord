@@ -23,6 +23,36 @@ api.interceptors.request.use(
   }
 );
 
+let refreshPromise: Promise<string> | null = null;
+
+// Refresh tokens are single use, so requests that fail together must share one refresh call.
+function refreshAccessToken(): Promise<string> {
+  refreshPromise ??= requestNewAccessToken().finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
+}
+
+async function requestNewAccessToken(): Promise<string> {
+  const refreshToken = localStorage.getItem("refreshToken");
+  if (!refreshToken) {
+    throw new Error("No refresh token");
+  }
+
+  const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+    refreshToken,
+  });
+
+  const { accessToken, refreshToken: newRefreshToken } = response.data;
+
+  localStorage.setItem("accessToken", accessToken);
+  if (newRefreshToken) {
+    localStorage.setItem("refreshToken", newRefreshToken);
+  }
+
+  return accessToken;
+}
+
 // Response interceptor - 401 durumunda refresh token
 api.interceptors.response.use(
   (response) => response,
@@ -46,21 +76,7 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const refreshToken = localStorage.getItem("refreshToken");
-        if (!refreshToken) {
-          throw new Error("No refresh token");
-        }
-
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refreshToken,
-        });
-
-        const { accessToken, refreshToken: newRefreshToken } = response.data;
-
-        localStorage.setItem("accessToken", accessToken);
-        if (newRefreshToken) {
-          localStorage.setItem("refreshToken", newRefreshToken);
-        }
+        const accessToken = await refreshAccessToken();
 
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
