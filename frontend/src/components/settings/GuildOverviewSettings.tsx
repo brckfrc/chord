@@ -107,7 +107,7 @@ export function GuildOverviewSettings({ guildId, guildName }: GuildOverviewSetti
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Tell people about your server..."
-          className="w-full h-24 px-3 py-2 bg-background border border-input rounded-md text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring"
+          className="w-full h-24 px-3 py-2 bg-background border border-input rounded-md text-sm resize-none placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-ring"
           maxLength={500}
         />
         <p className="text-xs text-muted-foreground text-right">
@@ -139,7 +139,7 @@ export function GuildOverviewSettings({ guildId, guildName }: GuildOverviewSetti
       {isOwner && (
         <div className="pt-6 border-t border-border">
           <h4 className="text-sm font-semibold text-destructive mb-4">Danger Zone</h4>
-          <div className="p-4 border border-destructive/50 rounded-lg bg-destructive/5">
+          <div className="p-4 border rounded-lg">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Delete Server</p>

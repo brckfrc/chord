@@ -235,8 +235,8 @@ export function ChannelView() {
     return (
       <div className="flex h-full flex-col bg-background">
         {/* Channel Header */}
-        <div className="h-12 border-b border-border px-4 flex items-center shadow-sm flex-shrink-0">
-          <Mic className="h-5 w-5 text-muted-foreground mr-2 flex-shrink-0" />
+        <div className="h-12 border-b border-border px-4 flex items-center shadow-xs shrink-0">
+          <Mic className="h-5 w-5 text-muted-foreground mr-2 shrink-0" />
           <h2 className="text-base font-semibold text-foreground truncate">
             {currentChannel?.name || "Voice Channel"}
           </h2>
@@ -253,12 +253,12 @@ export function ChannelView() {
   return (
     <div className="flex h-full flex-col bg-background">
       {/* Channel Header */}
-      <div className="h-12 border-b border-border px-4 flex items-center justify-between shadow-sm flex-shrink-0">
+      <div className="h-12 border-b border-border px-4 flex items-center justify-between shadow-xs shrink-0">
         <div className="flex items-center flex-1 min-w-0">
           {currentChannel?.type === ChannelType.Announcement ? (
-            <Megaphone className="h-5 w-5 text-muted-foreground mr-2 flex-shrink-0" />
+            <Megaphone className="h-5 w-5 text-muted-foreground mr-2 shrink-0" />
           ) : (
-            <Hash className="h-5 w-5 text-muted-foreground mr-2 flex-shrink-0" />
+            <Hash className="h-5 w-5 text-muted-foreground mr-2 shrink-0" />
           )}
           <h2 className="text-base font-semibold text-foreground truncate">
             {currentChannel?.name || `Channel ${channelId?.substring(0, 8)}...`}
@@ -273,7 +273,7 @@ export function ChannelView() {
           variant="ghost"
           size="icon"
           onClick={() => setShowMentionsPanel(true)}
-          className="h-8 w-8 relative flex-shrink-0"
+          className="h-8 w-8 relative shrink-0"
           title="Mentions"
         >
           <Bell className="h-4 w-4" />

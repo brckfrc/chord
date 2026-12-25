@@ -1,70 +1,95 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(".");
 
-@layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
-  }
-  .scrollbar-hide::-webkit-scrollbar {
+@theme {
+  --color-background: #313338;
+  --color-foreground: #f2f3f5;
+  --color-primary: #5865f2;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #2b2d31;
+  --color-secondary-foreground: #f2f3f5;
+  --color-muted: #1e1f22;
+  --color-muted-foreground: #b9bbbe;
+  --color-accent: #2b2d31;
+  --color-accent-foreground: #f2f3f5;
+  --color-destructive: #f23f42;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #3f4147;
+  --color-input: #1e1f22;
+  --color-ring: #5865f2;
+
+  /* Tailwind 3 values: v4 ships a different (OKLCH) palette */
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-yellow-400: #facc15;
+  --color-yellow-500: #eab308;
+  --color-green-400: #4ade80;
+  --color-green-500: #22c55e;
+  --color-green-600: #16a34a;
+  --color-green-700: #15803d;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+  --color-purple-400: #c084fc;
+}
+
+/* v4 only applies hover styles on devices that can hover; the message and
+   channel actions are revealed on hover and must stay reachable by touch */
+@custom-variant hover (&:hover);
+
+@utility scrollbar-hide {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+  &::-webkit-scrollbar {
     display: none; /* Chrome, Safari and Opera */
   }
+}
 
+@utility scrollbar-thin {
   /* Modern custom scrollbar */
-  .scrollbar-thin {
-    scrollbar-width: thin; /* Firefox */
-    scrollbar-color: #1a1b1e transparent; /* Firefox: thumb and track */
-  }
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #1a1b1e transparent; /* Firefox: thumb and track */
 
-  .scrollbar-thin::-webkit-scrollbar {
+  &::-webkit-scrollbar {
     width: 8px; /* Chrome, Safari, Edge */
   }
 
-  .scrollbar-thin::-webkit-scrollbar-track {
+  &::-webkit-scrollbar-track {
     background: transparent; /* Track background */
   }
 
-  .scrollbar-thin::-webkit-scrollbar-thumb {
+  &::-webkit-scrollbar-thumb {
     background-color: #1a1b1e; /* Thumb color */
     border-radius: 4px; /* Rounded corners */
     border: 2px solid transparent; /* Creates padding effect */
     background-clip: content-box; /* Clips background to content area */
   }
 
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  &::-webkit-scrollbar-thumb:hover {
     background-color: #2b2d31; /* Hover color */
     background-clip: content-box;
   }
 
-  .scrollbar-thin::-webkit-scrollbar-thumb:active {
+  &::-webkit-scrollbar-thumb:active {
     background-color: #3f4147; /* Active color */
     background-clip: content-box;
   }
 }
 
 @layer base {
-  :root {
-    --color-background: #313338;
-    --color-foreground: #f2f3f5;
-    --color-primary: #5865f2;
-    --color-primary-foreground: #ffffff;
-    --color-secondary: #2b2d31;
-    --color-secondary-foreground: #f2f3f5;
-    --color-muted: #1e1f22;
-    --color-muted-foreground: #b9bbbe;
-    --color-accent: #2b2d31;
-    --color-accent-foreground: #f2f3f5;
-    --color-destructive: #f23f42;
-    --color-destructive-foreground: #ffffff;
-    --color-border: #3f4147;
-    --color-input: #1e1f22;
-    --color-ring: #5865f2;
-    --radius: 0.5rem;
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    @apply border-border;
   }
 
-  * {
-    @apply border-border;
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 
   body {

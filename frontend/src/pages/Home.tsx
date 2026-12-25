@@ -7,7 +7,7 @@ export function Home() {
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 z-[9998] flex items-center justify-center bg-background">
+      <div className="fixed inset-0 z-9998 flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <Spinner className="w-8 h-8 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">Loading...</p>

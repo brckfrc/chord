@@ -199,7 +199,7 @@ export function DMView() {
   return (
     <div className="flex h-full flex-col bg-background">
       {/* DM Header */}
-      <div className="h-12 border-b border-border px-4 flex items-center shadow-sm flex-shrink-0">
+      <div className="h-12 border-b border-border px-4 flex items-center shadow-xs shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
             {otherUser.username?.charAt(0).toUpperCase() || "?"}
@@ -223,7 +223,7 @@ export function DMView() {
                 message.senderId === user?.id && "flex-row-reverse"
               )}
             >
-              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold flex-shrink-0">
+              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold shrink-0">
                 {message.sender.username?.charAt(0).toUpperCase() || "?"}
               </div>
               <div
@@ -257,7 +257,7 @@ export function DMView() {
                   {message.isDeleted ? (
                     <span className="text-sm">Message deleted</span>
                   ) : (
-                    <p className="text-sm whitespace-pre-wrap break-words">
+                    <p className="text-sm whitespace-pre-wrap wrap-break-word">
                       {message.content}
                     </p>
                   )}
@@ -277,7 +277,7 @@ export function DMView() {
       )}
 
       {/* Message input */}
-      <div className="border-t border-border p-4 flex-shrink-0">
+      <div className="border-t border-border p-4 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault()

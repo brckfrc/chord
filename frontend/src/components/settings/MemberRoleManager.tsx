@@ -110,7 +110,7 @@ export function MemberRoleManager({
                     key={role.id}
                     className={cn(
                       "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs",
-                      role.isSystemRole ? "bg-muted" : "bg-primary/20"
+                      role.isSystemRole && "bg-muted"
                     )}
                     style={{
                       borderColor: role.color || "#9E9E9E",

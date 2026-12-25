@@ -342,7 +342,7 @@ export function MessageComposer({ channelId }: MessageComposerProps) {
                         onChange={(e) => setContent(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder={currentChannel ? `Message #${currentChannel.name}` : `Message #${channelId.substring(0, 8)}...`}
-                        className="w-full px-4 py-2 bg-[#383a40] border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none max-h-32 overflow-hidden min-h-[36px] leading-[20px]"
+                        className="w-full px-4 py-2 bg-[#383a40] border border-border rounded-lg text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary resize-none max-h-32 overflow-hidden min-h-[36px] leading-[20px]"
                         rows={1}
                         disabled={isSending}
                     />
@@ -384,7 +384,7 @@ export function MessageComposer({ channelId }: MessageComposerProps) {
                     type="submit"
                     size="icon"
                     disabled={(!content.trim() && attachments.length === 0) || isSending}
-                    className="flex-shrink-0 h-[36px] w-[36px]"
+                    className="shrink-0 h-[36px] w-[36px]"
                 >
                     <Send className="h-4 w-4" />
                 </Button>

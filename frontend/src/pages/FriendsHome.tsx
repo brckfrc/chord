@@ -71,7 +71,7 @@ function FriendItem({ friend }: { friend: FriendshipResponseDto }) {
       onClick={handleFriendClick}
       disabled={isLoading}
     >
-      <div className="relative flex-shrink-0">
+      <div className="relative shrink-0">
         <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
           {otherUser.username.charAt(0).toUpperCase()}
         </div>
@@ -90,7 +90,7 @@ function FriendItem({ friend }: { friend: FriendshipResponseDto }) {
         )}
       </div>
       {isLoading && (
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <Spinner className="w-4 h-4" />
         </div>
       )}
@@ -140,7 +140,7 @@ function PendingRequestItem({ request }: { request: FriendshipResponseDto }) {
 
   return (
     <div className="w-full px-4 py-2 flex items-center gap-3 hover:bg-accent transition-colors rounded group">
-      <div className="relative flex-shrink-0">
+      <div className="relative shrink-0">
         <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
           {username.charAt(0).toUpperCase()}
         </div>
@@ -149,7 +149,7 @@ function PendingRequestItem({ request }: { request: FriendshipResponseDto }) {
         <p className="text-sm font-medium truncate">{username}</p>
         <p className="text-xs text-muted-foreground">Pending request</p>
       </div>
-      <div className="flex gap-2 flex-shrink-0">
+      <div className="flex gap-2 shrink-0">
         <Button
           variant="outline"
           size="sm"
@@ -304,7 +304,7 @@ export function FriendsHome() {
     <div className="flex h-full flex-col bg-background">
       {/* Header with Tabs */}
       <div className="border-b border-border">
-        <div className="h-12 px-4 flex items-center shadow-sm">
+        <div className="h-12 px-4 flex items-center shadow-xs">
           <h2 className="text-base font-semibold">Friends</h2>
         </div>
         <div className="px-4 pb-2">
@@ -317,7 +317,7 @@ export function FriendsHome() {
                   "px-4 py-1.5 rounded text-sm font-medium transition-colors",
                   activeTab === tab.id
                     ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {tab.label}

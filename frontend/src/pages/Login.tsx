@@ -80,9 +80,11 @@ export function Login() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-2">
-            <label htmlFor="emailOrUsername" className="text-sm font-medium">
-              Email or Username
-            </label>
+            <div>
+              <label htmlFor="emailOrUsername" className="text-sm font-medium">
+                Email or Username
+              </label>
+            </div>
             <Input
               id="emailOrUsername"
               type="text"
@@ -95,9 +97,11 @@ export function Login() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="password" className="text-sm font-medium">
-              Password
-            </label>
+            <div>
+              <label htmlFor="password" className="text-sm font-medium">
+                Password
+              </label>
+            </div>
             <Input
               id="password"
               type="password"

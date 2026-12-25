@@ -84,7 +84,7 @@ export function DocumentAttachment({ attachment, className }: DocumentAttachment
             onClick={handleOpenInNewTab}
         >
             {/* File icon */}
-            <div className="flex-shrink-0">{getFileIcon(attachment.name)}</div>
+            <div className="shrink-0">{getFileIcon(attachment.name)}</div>
 
             {/* File info */}
             <div className="flex-1 min-w-0">
@@ -99,7 +99,7 @@ export function DocumentAttachment({ attachment, className }: DocumentAttachment
             {/* Download button */}
             <button
                 onClick={handleDownload}
-                className="flex-shrink-0 p-2 rounded-md bg-[#3f4147] hover:bg-[#4f5157] transition-colors opacity-0 group-hover:opacity-100"
+                className="shrink-0 p-2 rounded-md bg-[#3f4147] hover:bg-[#4f5157] transition-colors opacity-0 group-hover:opacity-100"
             >
                 <Download className="w-4 h-4 text-foreground" />
             </button>

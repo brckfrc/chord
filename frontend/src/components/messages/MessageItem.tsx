@@ -167,7 +167,7 @@ export function MessageItem({
         >
             <div className="flex items-start gap-3">
                 {/* Avatar - only show if showAvatar is true */}
-                <div className="flex-shrink-0 w-10">
+                <div className="shrink-0 w-10">
                     {showAvatar ? (
                         <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">
                             {message.author.username.charAt(0).toUpperCase()}
@@ -197,7 +197,7 @@ export function MessageItem({
                             <textarea
                                 value={editContent}
                                 onChange={(e) => setEditContent(e.target.value)}
-                                className="w-full px-3 py-2 bg-[#383a40] border border-border rounded-md text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                                className="w-full px-3 py-2 bg-[#383a40] border border-border rounded-md text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary resize-none"
                                 rows={3}
                                 autoFocus
                                 disabled={isUpdating}
@@ -221,7 +221,7 @@ export function MessageItem({
                         <>
                             {/* Only show content if it's not just zero-width space (used for attachment-only messages) */}
                             {message.content && message.content.trim() && message.content !== "\u200B" && (
-                                <div className="text-sm text-foreground whitespace-pre-wrap break-words">
+                                <div className="text-sm text-foreground whitespace-pre-wrap wrap-break-word">
                                     {renderMessageWithMentions(message.content)}
                                 </div>
                             )}

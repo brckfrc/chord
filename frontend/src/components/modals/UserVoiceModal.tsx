@@ -195,7 +195,7 @@ export function UserVoiceModal({
           {/* User Header */}
           <div className="px-4 py-3 bg-[#2f3136] border-b border-border">
             <div className="flex items-center gap-3">
-              <div className="relative flex-shrink-0">
+              <div className="relative shrink-0">
                 <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-base">
                   {user.displayName.charAt(0).toUpperCase()}
                 </div>
@@ -273,7 +273,7 @@ export function UserVoiceModal({
             <div className="px-2 space-y-0.5">
               <Button
                 variant="ghost"
-                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-transparent"
                 onClick={handleKickUser}
                 disabled={isCurrentUser}
               >
@@ -282,7 +282,7 @@ export function UserVoiceModal({
               </Button>
               <Button
                 variant="ghost"
-                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-transparent"
                 onClick={handleBanUser}
                 disabled={isCurrentUser}
               >

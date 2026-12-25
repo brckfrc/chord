@@ -132,9 +132,9 @@ function AppContent() {
 
       {/* Voice Bar - Above UserProfileBar when in voice channel - GLOBAL */}
       {isAuthenticated && activeVoiceChannelId && (
-        <div key="voice-bar" className="fixed bottom-14 left-0 z-[100] pointer-events-auto">
-          {/* VoiceBar - GuildSidebar (w-16) + Sidebar (w-60) = w-[19rem] width */}
-          <div className="w-[19rem]">
+        <div key="voice-bar" className="fixed bottom-14 left-0 z-100 pointer-events-auto">
+          {/* VoiceBar - GuildSidebar (w-16) + Sidebar (w-60) = w-76 width */}
+          <div className="w-76">
             <VoiceBar />
           </div>
         </div>
@@ -142,9 +142,9 @@ function AppContent() {
 
       {/* User Profile Bar - Above all layouts, at the bottom of the screen - ONLY ONCE */}
       {showUserProfileBar && (
-        <div key="user-profile-bar" className="fixed bottom-0 left-0 z-[100] pointer-events-auto">
-          {/* UserProfileBar - GuildSidebar (w-16) + Sidebar (w-60) = w-[19rem] width */}
-          <div className="w-[19rem]">
+        <div key="user-profile-bar" className="fixed bottom-0 left-0 z-100 pointer-events-auto">
+          {/* UserProfileBar - GuildSidebar (w-16) + Sidebar (w-60) = w-76 width */}
+          <div className="w-76">
             <UserProfileBar />
           </div>
         </div>

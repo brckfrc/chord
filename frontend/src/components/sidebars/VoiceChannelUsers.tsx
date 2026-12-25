@@ -146,7 +146,7 @@ function VoiceUserItem({ user, channelId, isCurrentUser, isSpeaking = false }: V
         )}
         onClick={handleUserClick}
       >
-      <div className="relative flex-shrink-0">
+      <div className="relative shrink-0">
         <div className={cn(
           "w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-xs transition-all",
           isSpeaking && "ring-2 ring-green-500 ring-offset-1 ring-offset-background"
@@ -182,7 +182,7 @@ function VoiceUserItem({ user, channelId, isCurrentUser, isSpeaking = false }: V
         )}
       </div>
       {/* Mute/Deafen buttons - only for current user, or show status for others */}
-      <div className="flex items-center gap-0.5 flex-shrink-0">
+      <div className="flex items-center gap-0.5 shrink-0">
         {isCurrentUser ? (
           <>
             <Button
