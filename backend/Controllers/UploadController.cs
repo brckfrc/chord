@@ -184,6 +184,10 @@ public class UploadController : ControllerBase
 
             return Ok(new AvatarUploadResponseDto { AvatarUrl = avatarUrl });
         }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error uploading avatar");
@@ -261,6 +265,10 @@ public class UploadController : ControllerBase
             _logger.LogInformation("Icon uploaded for guild {GuildId} by user {UserId}", guildId, userId);
 
             return Ok(new AvatarUploadResponseDto { AvatarUrl = iconUrl });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {
