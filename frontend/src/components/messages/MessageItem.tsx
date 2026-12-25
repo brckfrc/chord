@@ -13,7 +13,7 @@ import { VideoAttachment } from "./VideoAttachment"
 import { DocumentAttachment } from "./DocumentAttachment"
 import { formatMessageTime } from "@/lib/dateUtils"
 import type { MessageDto } from "@/lib/api/messages"
-import type { AttachmentDto } from "@/lib/api/upload"
+import { isWebUrl, type AttachmentDto } from "@/lib/api/upload"
 
 interface MessageItemProps {
     message: MessageDto
@@ -59,7 +59,9 @@ export function MessageItem({
             const parsed = JSON.parse(message.attachments)
             console.log("[MessageItem] Parsed attachments:", parsed)
             if (Array.isArray(parsed)) {
-                return parsed as AttachmentDto[]
+                return (parsed as AttachmentDto[]).filter(
+                    (a) => isWebUrl(a?.url) && typeof a.name === "string"
+                )
             }
             return []
         } catch (error) {

@@ -38,9 +38,12 @@ export function FileUploadButton({
 
             const fileArray = Array.from(files)
 
-            for (const file of fileArray) {
+            for (const [index, file] of fileArray.entries()) {
                 // Validate file
-                const error = fileValidation.getErrorMessage(file)
+                const error =
+                    attachments.length + index >= fileValidation.MAX_ATTACHMENTS
+                        ? `A message can have at most ${fileValidation.MAX_ATTACHMENTS} files`
+                        : fileValidation.getErrorMessage(file)
                 if (error) {
                     setPendingUploads((prev) => [
                         ...prev,
@@ -100,7 +103,7 @@ export function FileUploadButton({
                 }
             }
         },
-        [onUploadComplete]
+        [onUploadComplete, attachments.length]
     )
 
     const handleClick = () => {
