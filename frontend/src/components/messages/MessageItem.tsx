@@ -5,7 +5,8 @@ import { removeMessage } from "@/store/slices/messagesSlice"
 import { Button } from "@/components/ui/button"
 import { Pencil, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useSignalR } from "@/hooks/useSignalR"
+import { getHubRejection, useSignalR } from "@/hooks/useSignalR"
+import { useToast } from "@/hooks/use-toast"
 import { usePermission, GuildPermission } from "@/hooks/usePermission"
 import { DeleteMessageModal } from "@/components/modals/DeleteMessageModal"
 import { ImageAttachment } from "./ImageAttachment"
@@ -33,6 +34,7 @@ export function MessageItem({
     isFirstInGroup = false
 }: MessageItemProps) {
     const dispatch = useAppDispatch()
+    const { toast } = useToast()
     const { user } = useAppSelector((state) => state.auth)
     const [isEditing, setIsEditing] = useState(false)
     const [editContent, setEditContent] = useState(message.content)
@@ -94,6 +96,11 @@ export function MessageItem({
             setIsEditing(false)
         } catch (error) {
             console.error("Failed to edit message:", error)
+            toast({
+                title: "Message not edited",
+                description: getHubRejection(error) ?? "Please try again.",
+                variant: "destructive",
+            })
         } finally {
             setIsUpdating(false)
         }

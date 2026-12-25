@@ -4,7 +4,7 @@ import { createMessage } from "@/store/slices/messagesSlice"
 import { fetchGuildMembers } from "@/store/slices/guildsSlice"
 import { Button } from "@/components/ui/button"
 import { Send } from "lucide-react"
-import { useSignalR } from "@/hooks/useSignalR"
+import { getHubRejection, useSignalR } from "@/hooks/useSignalR"
 import { cn } from "@/lib/utils"
 import type { GuildMemberDto } from "@/lib/api/guilds"
 import { FileUploadButton } from "./FileUploadButton"
@@ -240,18 +240,18 @@ export function MessageComposer({ channelId }: MessageComposerProps) {
             }
         } catch (error) {
             console.error("Failed to send message:", error)
-            
-            // Show user-friendly error message
-            const errorMessage = error instanceof Error 
-                ? error.message 
-                : "Failed to send message. Please try again."
-            
-            toast({
-                title: "Failed to send message",
-                description: errorMessage,
-                variant: "destructive",
-            })
-            
+
+            // The server said no: keep the text so the user can change it
+            const rejection = getHubRejection(error)
+            if (rejection) {
+                toast({
+                    title: "Message not sent",
+                    description: rejection,
+                    variant: "destructive",
+                })
+                return
+            }
+
             // Fallback to REST API if SignalR fails
             try {
                 // Prepare content: use zero-width space if empty but attachments exist
@@ -274,13 +274,10 @@ export function MessageComposer({ channelId }: MessageComposerProps) {
                 }
             } catch (restError) {
                 console.error("Failed to send message via REST:", restError)
-                const restErrorMessage = restError instanceof Error 
-                    ? restError.message 
-                    : "Failed to send message via REST API. Please try again."
-                
+                // rejectWithValue() makes unwrap() throw the message itself
                 toast({
-                    title: "Failed to send message",
-                    description: restErrorMessage,
+                    title: "Message not sent",
+                    description: typeof restError === "string" ? restError : "Please try again.",
                     variant: "destructive",
                 })
             }

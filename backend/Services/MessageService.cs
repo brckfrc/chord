@@ -16,6 +16,7 @@ public class MessageService : IMessageService
     private readonly IAuditLogService _auditLogService;
     private readonly IStorageService _storageService;
 
+    private const int MaxContentLength = 4000;
     private const int MaxAttachments = 10;
     private const int MaxAttachmentsLength = 8000;
     private const int MaxAttachmentNameLength = 255;
@@ -55,6 +56,7 @@ public class MessageService : IMessageService
             throw new UnauthorizedAccessException("You are not a member of this guild");
         }
 
+        ValidateContent(dto.Content);
         var attachments = NormalizeAttachments(dto.Attachments);
 
         var message = new Message
@@ -92,6 +94,15 @@ public class MessageService : IMessageService
             .FirstAsync(m => m.Id == message.Id);
 
         return messageWithAuthor.ToDto();
+    }
+
+    // Same limits as the DTO attributes, which hub calls skip.
+    private static void ValidateContent(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content) || content.Length > MaxContentLength)
+        {
+            throw new ArgumentException($"Message content must be between 1 and {MaxContentLength} characters");
+        }
     }
 
     /// <summary>
@@ -317,6 +328,8 @@ public class MessageService : IMessageService
         {
             throw new UnauthorizedAccessException("Only the message author can edit this message");
         }
+
+        ValidateContent(dto.Content);
 
         message.Content = dto.Content;
         message.UpdatedAt = DateTime.UtcNow;

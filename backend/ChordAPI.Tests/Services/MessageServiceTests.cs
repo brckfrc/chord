@@ -166,6 +166,35 @@ public class MessageServiceTests : IDisposable
         );
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(4000, true)]
+    [InlineData(4001, false)]
+    public async Task CreateAndUpdateMessageAsync_EnforceContentLength(int length, bool isValid)
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var content = new string('a', length);
+        var existingId = (await AddMessagesAsync(channelId, userId, 1))[0];
+
+        var createError = await Record.ExceptionAsync(() => _messageService.CreateMessageAsync(
+            channelId, userId, new CreateMessageDto { Content = content }));
+        var updateError = await Record.ExceptionAsync(() => _messageService.UpdateMessageAsync(
+            existingId, userId, new UpdateMessageDto { Content = content }));
+
+        if (isValid)
+        {
+            Assert.Null(createError);
+            Assert.Null(updateError);
+        }
+        else
+        {
+            Assert.IsType<ArgumentException>(createError);
+            Assert.IsType<ArgumentException>(updateError);
+            Assert.Equal("message 0", Assert.Single(_context.Messages.ToList()).Content);
+        }
+    }
+
     [Fact]
     public async Task CreateMessageAsync_WithMentions_CreatesMentionRecords()
     {

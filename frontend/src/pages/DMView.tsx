@@ -13,6 +13,7 @@ import {
   clearDMMessages,
 } from "@/store/slices/dmsSlice"
 import { useSignalR } from "@/hooks/useSignalR"
+import { useToast } from "@/hooks/use-toast"
 import { dmsApi, type DirectMessageDto } from "@/lib/api/dms"
 import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
@@ -24,6 +25,7 @@ import { formatDMTime } from "@/lib/dateUtils"
 export function DMView() {
   const { channelId } = useParams<{ channelId: string }>()
   const dispatch = useAppDispatch()
+  const { toast } = useToast()
   const { dms, messages, hasMore, typingUsers, isLoading } = useAppSelector((state) => state.dms)
   const { user } = useAppSelector((state) => state.auth)
   const [messageText, setMessageText] = useState("")
@@ -186,6 +188,12 @@ export function DMView() {
       chatInvoke("StopTypingInDM", channelId).catch(console.error)
     } catch (error) {
       console.error("Failed to send DM:", error)
+      const err = error as { response?: { data?: { message?: string } } }
+      toast({
+        title: "Message not sent",
+        description: err.response?.data?.message || "Please try again.",
+        variant: "destructive",
+      })
     } finally {
       setIsSending(false)
     }
