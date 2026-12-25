@@ -21,7 +21,7 @@ public static partial class ChordMapper
     [MapperIgnoreTarget(nameof(ChannelResponseDto.UnreadCount))]
     public static partial ChannelResponseDto ToDto(this Channel channel);
 
-    // Role has never been filled from GuildMember (no such column); kept as before.
+    // Role is filled in by the caller (from guild ownership and role permissions).
     [MapperIgnoreTarget(nameof(GuildMemberDto.Role))]
     public static partial GuildMemberDto ToDto(this GuildMember member);
 
