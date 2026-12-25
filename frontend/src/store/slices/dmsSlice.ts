@@ -81,6 +81,9 @@ const dmsSlice = createSlice({
       if (!state.messages[dmId]) {
         state.messages[dmId] = []
       }
+      if (state.messages[dmId].some((m) => m.id === message.id)) {
+        return
+      }
       state.messages[dmId].push(message)
       
       // Update DM's lastMessage
