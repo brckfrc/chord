@@ -20,6 +20,8 @@ import { GuildView } from "@/pages/GuildView"
 import { ChannelView } from "@/pages/ChannelView"
 import { InviteAcceptPage } from "@/pages/InviteAcceptPage"
 
+const USER_RETRY_DELAY_MS = 5000
+
 function AppContent() {
   const location = useLocation()
   const dispatch = useAppDispatch()
@@ -43,7 +45,17 @@ function AppContent() {
     const token = localStorage.getItem("accessToken")
     if (token && !user) {
       hasInitialized.current = true
-      dispatch(getCurrentUser())
+      const loadUser = async () => {
+        try {
+          await dispatch(getCurrentUser()).unwrap()
+        } catch {
+          // Still signed in, so the failure is temporary (network, server error, rate limit)
+          if (localStorage.getItem("accessToken")) {
+            setTimeout(loadUser, USER_RETRY_DELAY_MS)
+          }
+        }
+      }
+      loadUser()
     }
   }, [dispatch, user])
 

@@ -23,6 +23,14 @@ api.interceptors.request.use(
   }
 );
 
+// The session is over only when the server refuses the refresh token (or there is none).
+// Rate limits, server errors and network failures are temporary.
+function isSessionOver(refreshError: unknown): boolean {
+  if (!localStorage.getItem("refreshToken")) return true;
+  const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+  return status === 401 || status === 403;
+}
+
 let refreshPromise: Promise<string> | null = null;
 
 // Refresh tokens are single use, so requests that fail together must share one refresh call.
@@ -84,10 +92,11 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh token failed, logout
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-        window.location.href = "/";
+        if (isSessionOver(refreshError)) {
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("refreshToken");
+          window.location.href = "/";
+        }
         return Promise.reject(refreshError);
       }
     }
