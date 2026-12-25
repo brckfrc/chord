@@ -22,7 +22,7 @@ public class DirectMessageService : IDirectMessageService
         _friendshipService = friendshipService;
     }
 
-    public async Task<List<DirectMessageDto>> GetMessagesAsync(Guid userId, Guid channelId, int page = 1, int pageSize = 50)
+    public async Task<List<DirectMessageDto>> GetMessagesAsync(Guid userId, Guid channelId, int page = 1, int pageSize = 50, Guid? before = null)
     {
         // Validate channel exists and user has access
         var channel = await _context.DirectMessageChannels
@@ -38,10 +38,25 @@ public class DirectMessageService : IDirectMessageService
             throw new UnauthorizedAccessException("You do not have access to this DM channel");
         }
 
+        var query = _context.DirectMessages
+            .Where(dm => dm.ChannelId == channelId && !dm.IsDeleted);
+
+        if (before != null)
+        {
+            // The cursor message may have been deleted in the meantime, its position is still valid
+            var cursorTime = await _context.DirectMessages
+                .Where(dm => dm.Id == before && dm.ChannelId == channelId)
+                .Select(dm => (DateTime?)dm.CreatedAt)
+                .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("Message not found");
+
+            // <= so that messages created at the same instant are not skipped, clients drop duplicates
+            query = query.Where(dm => dm.CreatedAt <= cursorTime && dm.Id != before);
+            page = 1;
+        }
+
         // Get messages with pagination
-        var messages = await _context.DirectMessages
+        var messages = await query
             .Include(dm => dm.Sender)
-            .Where(dm => dm.ChannelId == channelId && !dm.IsDeleted)
             .OrderByDescending(dm => dm.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)

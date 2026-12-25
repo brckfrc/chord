@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useParams } from "react-router-dom"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
@@ -24,11 +24,15 @@ import { formatDMTime } from "@/lib/dateUtils"
 export function DMView() {
   const { channelId } = useParams<{ channelId: string }>()
   const dispatch = useAppDispatch()
-  const { dms, messages, typingUsers, isLoading } = useAppSelector((state) => state.dms)
+  const { dms, messages, hasMore, typingUsers, isLoading } = useAppSelector((state) => state.dms)
   const { user } = useAppSelector((state) => state.auth)
   const [messageText, setMessageText] = useState("")
   const [isSending, setIsSending] = useState(false)
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
+  // Distance from the bottom while older messages load, to keep the view in place
+  const scrollFromBottomRef = useRef<number | null>(null)
   const typingTimeoutRef = useRef<number | undefined>(undefined)
 
   // SignalR connection for ChatHub
@@ -110,9 +114,38 @@ export function DMView() {
 
   // Auto-scroll to bottom when new messages arrive
   const currentMessages = messages[channelId || ""]
+  const oldestMessageId = currentMessages?.[0]?.id
+  const latestMessageId = currentMessages?.[currentMessages.length - 1]?.id
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [currentMessages])
+  }, [latestMessageId])
+
+  // Older messages were added above: stay at the message the user was looking at
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current
+    if (container && scrollFromBottomRef.current !== null) {
+      container.scrollTop = container.scrollHeight - scrollFromBottomRef.current
+    }
+    scrollFromBottomRef.current = null
+  }, [oldestMessageId])
+
+  const handleLoadOlder = async () => {
+    if (!channelId || !oldestMessageId || isLoadingOlder) return
+
+    setIsLoadingOlder(true)
+    if (messagesContainerRef.current) {
+      const { scrollHeight, scrollTop } = messagesContainerRef.current
+      scrollFromBottomRef.current = scrollHeight - scrollTop
+    }
+    try {
+      await dispatch(fetchDMMessages({ dmId: channelId, before: oldestMessageId })).unwrap()
+    } catch (error) {
+      scrollFromBottomRef.current = null
+      console.error("Failed to load older messages:", error)
+    } finally {
+      setIsLoadingOlder(false)
+    }
+  }
 
   // Mark DM as read when messages are loaded
   useEffect(() => {
@@ -209,7 +242,20 @@ export function DMView() {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+        {hasMore[channelId || ""] && (
+          <div className="flex justify-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLoadOlder}
+              disabled={isLoadingOlder}
+              className="text-xs"
+            >
+              {isLoadingOlder ? "Loading..." : "Load older messages"}
+            </Button>
+          </div>
+        )}
         {dmMessages.length === 0 ? (
           <div className="flex items-center justify-center h-full text-muted-foreground">
             <p>No messages yet. Start the conversation!</p>

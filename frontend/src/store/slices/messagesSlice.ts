@@ -18,7 +18,6 @@ interface TypingUser {
 interface MessagesState {
   messagesByChannel: Record<string, MessageDto[]>;
   hasMoreByChannel: Record<string, boolean>;
-  nextCursorByChannel: Record<string, string | undefined>;
   typingUsers: Record<string, TypingUser[]>; // channelId -> typing users array
   isLoading: boolean;
   error: string | null;
@@ -27,30 +26,27 @@ interface MessagesState {
 const initialState: MessagesState = {
   messagesByChannel: {},
   hasMoreByChannel: {},
-  nextCursorByChannel: {},
   typingUsers: {},
   isLoading: false,
   error: null,
 };
 
-// Fetch messages for a channel
+// Fetch the latest messages of a channel, or the ones older than the message `before`
 export const fetchMessages = createAsyncThunk(
   "messages/fetchMessages",
   async (
     {
       channelId,
-      limit = 50,
-      cursor,
-    }: { channelId: string; limit?: number; cursor?: string },
+      before,
+    }: { channelId: string; before?: string },
     { rejectWithValue }
   ) => {
     try {
-      const result = await messagesApi.getMessages(channelId, limit, cursor);
+      const result = await messagesApi.getMessages(channelId, before);
       return {
         channelId,
         messages: result.messages,
         hasMore: result.hasMore,
-        nextCursor: result.nextCursor,
       };
     } catch (error: unknown) {
       const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to fetch messages";
@@ -124,28 +120,6 @@ const messagesSlice = createSlice({
       const { channelId, messages } = action.payload;
       state.messagesByChannel[channelId] = messages;
     },
-    // Add messages (append, for pagination)
-    addMessages: (
-      state,
-      action: PayloadAction<{
-        channelId: string;
-        messages: MessageDto[];
-        hasMore: boolean;
-        nextCursor?: string;
-      }>
-    ) => {
-      const { channelId, messages, hasMore, nextCursor } = action.payload;
-      if (!state.messagesByChannel[channelId]) {
-        state.messagesByChannel[channelId] = [];
-      }
-      // Backend returns older messages in descending order (newest first)
-      // Reverse to get ascending order, then prepend to beginning
-      // This maintains: oldest at top, newest at bottom
-      const reversedMessages = [...messages].reverse();
-      state.messagesByChannel[channelId].unshift(...reversedMessages);
-      state.hasMoreByChannel[channelId] = hasMore;
-      state.nextCursorByChannel[channelId] = nextCursor;
-    },
     // Add single message (from SignalR)
     addMessage: (
       state,
@@ -199,7 +173,6 @@ const messagesSlice = createSlice({
       const channelId = action.payload;
       delete state.messagesByChannel[channelId];
       delete state.hasMoreByChannel[channelId];
-      delete state.nextCursorByChannel[channelId];
       delete state.typingUsers[channelId];
     },
     // Typing indicator
@@ -250,15 +223,24 @@ const messagesSlice = createSlice({
       })
       .addCase(fetchMessages.fulfilled, (state, action) => {
         state.isLoading = false;
-        const { channelId, messages, hasMore, nextCursor } = action.payload;
-        if (!state.messagesByChannel[channelId]) {
-          state.messagesByChannel[channelId] = [];
-        }
+        const { channelId, messages, hasMore } = action.payload;
+        const { before } = action.meta.arg;
         // Backend returns messages in descending order (newest first)
         // Reverse to get ascending order (oldest first, newest last)
-        state.messagesByChannel[channelId] = [...messages].reverse();
+        const fetched = [...messages].reverse();
+        if (before) {
+          const current = state.messagesByChannel[channelId] ?? [];
+          // The list was reloaded in the meantime, these messages no longer connect to it
+          if (current[0]?.id !== before) return;
+          const knownIds = new Set(current.map((m) => m.id));
+          state.messagesByChannel[channelId] = [
+            ...fetched.filter((m) => !knownIds.has(m.id)),
+            ...current,
+          ];
+        } else {
+          state.messagesByChannel[channelId] = fetched;
+        }
         state.hasMoreByChannel[channelId] = hasMore;
-        state.nextCursorByChannel[channelId] = nextCursor;
       })
       .addCase(fetchMessages.rejected, (state, action) => {
         state.isLoading = false;
@@ -313,7 +295,6 @@ const messagesSlice = createSlice({
 
 export const {
   setMessages,
-  addMessages,
   addMessage,
   updateMessageState,
   removeMessage,

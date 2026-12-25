@@ -213,7 +213,7 @@ public class MessageService : IMessageService
         }
     }
 
-    public async Task<PaginatedMessagesDto> GetChannelMessagesAsync(Guid channelId, Guid userId, int page = 1, int pageSize = 50)
+    public async Task<PaginatedMessagesDto> GetChannelMessagesAsync(Guid channelId, Guid userId, int page = 1, int pageSize = 50, Guid? before = null)
     {
         // Validate page and pageSize
         if (page < 1) page = 1;
@@ -238,14 +238,28 @@ public class MessageService : IMessageService
         }
 
         // Get total count (excluding soft deleted messages)
-        var totalCount = await _context.Messages
-            .Where(m => m.ChannelId == channelId && m.DeletedAt == null)
-            .CountAsync();
+        var query = _context.Messages
+            .Where(m => m.ChannelId == channelId && m.DeletedAt == null);
+        var totalCount = await query.CountAsync();
+        var availableCount = totalCount;
+
+        if (before != null)
+        {
+            // The cursor message may have been deleted in the meantime, its position is still valid
+            var cursorTime = await _context.Messages
+                .Where(m => m.Id == before && m.ChannelId == channelId)
+                .Select(m => (DateTime?)m.CreatedAt)
+                .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("Message not found");
+
+            // <= so that messages created at the same instant are not skipped, clients drop duplicates
+            query = query.Where(m => m.CreatedAt <= cursorTime && m.Id != before);
+            availableCount = await query.CountAsync();
+            page = 1;
+        }
 
         // Get paginated messages (ordered by CreatedAt descending - newest first)
-        var messages = await _context.Messages
+        var messages = await query
             .Include(m => m.Author)
-            .Where(m => m.ChannelId == channelId && m.DeletedAt == null)
             .OrderByDescending(m => m.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -259,7 +273,7 @@ public class MessageService : IMessageService
             TotalCount = totalCount,
             PageSize = pageSize,
             CurrentPage = page,
-            HasMore = (page * pageSize) < totalCount
+            HasMore = (page * pageSize) < availableCount
         };
     }
 

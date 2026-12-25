@@ -31,18 +31,20 @@ public class MessagesController : ControllerBase
     }
 
     /// <summary>
-    /// Get paginated messages from a channel
+    /// Get paginated messages from a channel. With before (a message ID), returns the
+    /// messages older than that message and ignores page.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<PaginatedMessagesDto>> GetChannelMessages(
         Guid channelId,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 50)
+        [FromQuery] int pageSize = 50,
+        [FromQuery] Guid? before = null)
     {
         try
         {
             var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var result = await _messageService.GetChannelMessagesAsync(channelId, userId, page, pageSize);
+            var result = await _messageService.GetChannelMessagesAsync(channelId, userId, page, pageSize, before);
             return Ok(result);
         }
         catch (KeyNotFoundException ex)

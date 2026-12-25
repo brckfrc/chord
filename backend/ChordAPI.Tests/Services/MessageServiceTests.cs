@@ -290,6 +290,67 @@ public class MessageServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetChannelMessagesAsync_Before_ReturnsOlderMessages()
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var ids = await AddMessagesAsync(channelId, userId, 5);
+
+        var firstPage = await _messageService.GetChannelMessagesAsync(channelId, userId, 1, 2);
+        // A new message must not shift the next page
+        await _messageService.CreateMessageAsync(channelId, userId, new CreateMessageDto { Content = "new" });
+        var secondPage = await _messageService.GetChannelMessagesAsync(
+            channelId, userId, pageSize: 2, before: firstPage.Messages.Last().Id);
+        var lastPage = await _messageService.GetChannelMessagesAsync(
+            channelId, userId, pageSize: 2, before: secondPage.Messages.Last().Id);
+
+        Assert.Equal(new[] { ids[4], ids[3] }, firstPage.Messages.Select(m => m.Id));
+        Assert.Equal(new[] { ids[2], ids[1] }, secondPage.Messages.Select(m => m.Id));
+        Assert.True(secondPage.HasMore);
+        Assert.Equal(new[] { ids[0] }, lastPage.Messages.Select(m => m.Id));
+        Assert.False(lastPage.HasMore);
+    }
+
+    [Fact]
+    public async Task GetChannelMessagesAsync_BeforeDeletedMessage_StillWorks()
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var ids = await AddMessagesAsync(channelId, userId, 3);
+        (await _context.Messages.FirstAsync(m => m.Id == ids[1])).DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        var result = await _messageService.GetChannelMessagesAsync(channelId, userId, before: ids[1]);
+
+        Assert.Equal(ids[0], Assert.Single(result.Messages).Id);
+    }
+
+    [Fact]
+    public async Task GetChannelMessagesAsync_BeforeMessageOfOtherChannel_ThrowsKeyNotFoundException()
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var otherIds = await AddMessagesAsync(Guid.NewGuid(), userId, 1);
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _messageService.GetChannelMessagesAsync(channelId, userId, before: otherIds[0]));
+    }
+
+    // Returns the message IDs, oldest first
+    private async Task<List<Guid>> AddMessagesAsync(Guid channelId, Guid authorId, int count)
+    {
+        var start = DateTime.UtcNow.AddHours(-1);
+        var messages = Enumerable.Range(0, count).Select(i => new Message
+        {
+            Id = Guid.NewGuid(),
+            ChannelId = channelId,
+            AuthorId = authorId,
+            Content = $"message {i}",
+            CreatedAt = start.AddMinutes(i)
+        }).ToList();
+        _context.Messages.AddRange(messages);
+        await _context.SaveChangesAsync();
+        return messages.Select(m => m.Id).ToList();
+    }
+
+    [Fact]
     public async Task GetChannelMessagesAsync_InvalidPagination_ReturnsEmpty()
     {
         // Arrange

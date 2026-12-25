@@ -102,18 +102,20 @@ public class DMController : ControllerBase
     }
 
     /// <summary>
-    /// Get messages from a DM channel
+    /// Get messages from a DM channel. With before (a message ID), returns the
+    /// messages older than that message and ignores page.
     /// </summary>
     [HttpGet("{id}/messages")]
     public async Task<ActionResult<List<DirectMessageDto>>> GetDMMessages(
         Guid id,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 50)
+        [FromQuery] int pageSize = 50,
+        [FromQuery] Guid? before = null)
     {
         try
         {
             var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var result = await _dmMessageService.GetMessagesAsync(userId, id, page, pageSize);
+            var result = await _dmMessageService.GetMessagesAsync(userId, id, page, pageSize, before);
             return Ok(result);
         }
         catch (KeyNotFoundException ex)

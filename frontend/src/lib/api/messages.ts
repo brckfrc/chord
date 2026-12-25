@@ -32,23 +32,17 @@ export interface UpdateMessageDto {
 export interface PaginatedMessagesDto {
   messages: MessageDto[]
   hasMore: boolean
-  nextCursor?: string
 }
 
 export const messagesApi = {
   getMessages: async (
     channelId: string,
-    limit: number = 50,
-    cursor?: string
+    before?: string, // message ID: load the messages older than this one
+    pageSize: number = 50
   ): Promise<PaginatedMessagesDto> => {
-    const params = new URLSearchParams({
-      limit: limit.toString(),
-    })
-    if (cursor) {
-      params.append("cursor", cursor)
-    }
     const response = await api.get<PaginatedMessagesDto>(
-      `/channels/${channelId}/messages?${params.toString()}`
+      `/channels/${channelId}/messages`,
+      { params: { pageSize, before } }
     )
     return response.data
   },
