@@ -54,7 +54,7 @@ public class RolesController : ControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Forbid(ex.Message);
+            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
         }
         catch (KeyNotFoundException ex)
         {
@@ -99,13 +99,23 @@ public class RolesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetRole(Guid guildId, Guid roleId)
     {
-        var role = await _roleService.GetRoleByIdAsync(roleId);
-        if (role == null || role.GuildId != guildId)
+        try
         {
-            return NotFound("Role not found");
-        }
+            // Verify user is a member of the guild
+            await _guildService.GetGuildByIdAsync(guildId, GetUserId());
 
-        return Ok(role);
+            var role = await _roleService.GetRoleByIdAsync(roleId);
+            if (role == null || role.GuildId != guildId)
+            {
+                return NotFound("Role not found");
+            }
+
+            return Ok(role);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+        }
     }
 
     /// <summary>
