@@ -316,7 +316,7 @@ export function ChannelSidebar() {
                                 >
                                     <Megaphone className="h-4 w-4 text-muted-foreground" />
                                     <span className="flex-1 text-left truncate">{channel.name}</span>
-                                    {channel.unreadCount && channel.unreadCount > 0 && (
+                                    {!!channel.unreadCount && channel.unreadCount > 0 && (
                                         <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
                                             {channel.unreadCount > 99 ? "99+" : channel.unreadCount}
                                         </span>
@@ -360,7 +360,7 @@ export function ChannelSidebar() {
                                 >
                                     <Hash className="h-4 w-4 text-muted-foreground" />
                                     <span className="flex-1 text-left truncate">{channel.name}</span>
-                                    {channel.unreadCount && channel.unreadCount > 0 && (
+                                    {!!channel.unreadCount && channel.unreadCount > 0 && (
                                         <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
                                             {channel.unreadCount > 99 ? "99+" : channel.unreadCount}
                                         </span>
