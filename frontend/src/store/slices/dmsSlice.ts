@@ -157,6 +157,18 @@ const dmsSlice = createSlice({
       delete state.messages[action.payload]
       delete state.hasMore[action.payload]
     },
+    // Status of another user changed (from PresenceHub)
+    updateDMUserStatus: (
+      state,
+      action: PayloadAction<{ userId: string; status: number; customStatus?: string }>
+    ) => {
+      const { userId, status, customStatus } = action.payload
+      const dm = state.dms.find((d) => d.otherUser?.id === userId)
+      if (dm) {
+        dm.otherUser.status = status
+        dm.otherUser.customStatus = customStatus
+      }
+    },
     // Update unread count for a DM (for real-time updates via SignalR)
     updateDMUnreadCount: (
       state,
@@ -243,6 +255,7 @@ export const {
   removeDMTypingUser,
   clearDMMessages,
   updateDMUnreadCount,
+  updateDMUserStatus,
 } = dmsSlice.actions
 
 export default dmsSlice.reducer

@@ -70,11 +70,15 @@ public class PresenceHub : Hub
         }
 
         await base.OnConnectedAsync();
+
+        // Last: OnDisconnectedAsync, which removes it again, does not run if this method fails
+        ConnectedUsers.Add(userId);
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var userId = GetUserId();
+        var isLastConnection = ConnectedUsers.Remove(userId);
 
         // Update user's LastSeenAt (but preserve status - user may reconnect with same status)
         var user = await _context.Users.FindAsync(userId);
@@ -87,11 +91,18 @@ public class PresenceHub : Hub
 
         _logger.LogInformation("User {UserId} disconnected (preserving status: {Status})", userId, user?.Status);
 
+        // Still online in another tab or device
+        if (!isLastConnection)
+        {
+            await base.OnDisconnectedAsync(exception);
+            return;
+        }
+
         // Notify all clients that user is offline (for presence purposes)
         await Clients.Others.SendAsync("UserOffline", userId);
 
         // Broadcast that user appears offline to others (but status value is preserved)
-        // Other users will see them as offline based on LastSeenAt, but status remains in DB
+        // REST responses show them as offline through ConnectedUsers, but status remains in DB
         await Clients.Others.SendAsync("UserStatusChanged", new
         {
             userId = userId.ToString(),

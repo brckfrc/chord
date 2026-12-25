@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { fetchDMs, setSelectedDM, addDMMessage, updateDMUnreadCount } from "@/store/slices/dmsSlice"
+import { fetchDMs, setSelectedDM, addDMMessage, updateDMUnreadCount, updateDMUserStatus } from "@/store/slices/dmsSlice"
+import { updateFriendStatus } from "@/store/slices/friendsSlice"
 import { useSignalR } from "@/hooks/useSignalR"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -106,6 +107,7 @@ export function FriendsSidebar() {
 
     // SignalR connection for ChatHub (for real-time DM updates)
     const { on: chatOn, isConnected: isChatConnected } = useSignalR("/hubs/chat")
+    const { on: presenceOn, isConnected: isPresenceConnected } = useSignalR("/hubs/presence")
 
     useEffect(() => {
         dispatch(fetchDMs())
@@ -142,6 +144,20 @@ export function FriendsSidebar() {
             cleanupMarkAsRead()
         }
     }, [isChatConnected, chatOn, dispatch])
+
+    // Keep the status of friends and DM users up to date
+    useEffect(() => {
+        if (!isPresenceConnected) return
+
+        return presenceOn("UserStatusChanged", (data: {
+            userId: string
+            status: number
+            customStatus?: string
+        }) => {
+            dispatch(updateFriendStatus(data))
+            dispatch(updateDMUserStatus(data))
+        })
+    }, [isPresenceConnected, presenceOn, dispatch])
 
     const handleFriendsClick = () => {
         dispatch(setSelectedDM(null))

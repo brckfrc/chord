@@ -2,6 +2,7 @@ using ChordAPI.Data;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using ChordAPI.Hubs;
 using ChordAPI.Mappings;
 
 namespace ChordAPI.Services;
@@ -356,7 +357,7 @@ public class FriendshipService : IFriendshipService
             Status = friendship.Status,
             CreatedAt = friendship.CreatedAt,
             AcceptedAt = friendship.AcceptedAt,
-            OtherUser = otherUser.ToPublicDto()
+            OtherUser = otherUser.ToPublicDto().WithCurrentStatus()
         };
     }
 }

@@ -2,6 +2,7 @@ using ChordAPI.Data;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using ChordAPI.Hubs;
 using ChordAPI.Mappings;
 
 namespace ChordAPI.Services;
@@ -334,7 +335,15 @@ public class GuildService : IGuildService
             throw new UnauthorizedAccessException("You are not a member of this guild");
         }
 
-        return await LoadMemberDtosAsync(_context.GuildMembers.Where(gm => gm.GuildId == guildId));
+        var members = await LoadMemberDtosAsync(_context.GuildMembers.Where(gm => gm.GuildId == guildId));
+
+        // The requester may load the list before the presence connection is up
+        foreach (var member in members.Where(m => m.UserId != userId))
+        {
+            member.User?.WithCurrentStatus();
+        }
+
+        return members;
     }
 
     // Loads members with their user and role in a single query.

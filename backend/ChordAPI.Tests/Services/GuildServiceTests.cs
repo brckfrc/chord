@@ -1,4 +1,5 @@
 using ChordAPI.Data;
+using ChordAPI.Hubs;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
 using ChordAPI.Services;
@@ -798,6 +799,27 @@ public class GuildServiceTests : IDisposable
         Name = name,
         Permissions = permissions
     };
+
+    [Fact]
+    public async Task GetGuildMembersAsync_ShowsOnlyConnectedUsersAsOnline()
+    {
+        var guildId = Guid.NewGuid();
+        var users = new[] { "requester", "connected", "disconnected" }
+            .Select(name => CreateUser(Guid.NewGuid(), name)).ToList();
+        users.ForEach(u => u.Status = UserStatus.Idle);
+        _context.Users.AddRange(users);
+        _context.Guilds.Add(new Guild { Id = guildId, Name = "Test Guild", OwnerId = users[0].Id });
+        _context.GuildMembers.AddRange(users.Select(u => new GuildMember { GuildId = guildId, UserId = u.Id }));
+        await _context.SaveChangesAsync();
+        ConnectedUsers.Add(users[1].Id);
+
+        var members = (await _guildService.GetGuildMembersAsync(guildId, users[0].Id))
+            .ToDictionary(m => m.UserId, m => m.User!.Status);
+
+        Assert.Equal(UserStatus.Idle, members[users[0].Id]);
+        Assert.Equal(UserStatus.Idle, members[users[1].Id]);
+        Assert.Equal(UserStatus.Offline, members[users[2].Id]);
+    }
 
     [Fact]
     public async Task GetGuildMembersAsync_UnauthorizedUser_ThrowsUnauthorizedAccessException()
