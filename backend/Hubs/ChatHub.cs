@@ -76,6 +76,14 @@ public class ChatHub : Hub
         return Guid.Parse(Context.User?.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 
+    // A HubException makes the client's invoke() fail with this message.
+    // Unexpected errors keep their details in the log.
+    private static HubException Rejection(string prefix, Exception ex)
+    {
+        var isExpected = ex is ArgumentException or KeyNotFoundException or UnauthorizedAccessException;
+        return new HubException(isExpected ? $"{prefix}: {ex.Message}" : prefix);
+    }
+
     public override async Task OnConnectedAsync()
     {
         var userId = GetUserId();
@@ -292,16 +300,26 @@ public class ChatHub : Hub
     }
 
     /// <summary>
-    /// Send a message to a channel
+    /// Send a message to a channel. Fails with a HubException if the message was not saved.
     /// </summary>
     public async Task SendMessage(string channelId, CreateMessageDto dto)
     {
         var userId = GetUserId();
 
+        MessageResponseDto message;
         try
         {
-            var message = await _messageService.CreateMessageAsync(Guid.Parse(channelId), userId, dto);
+            message = await _messageService.CreateMessageAsync(Guid.Parse(channelId), userId, dto);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "User {UserId} failed to send message to channel {ChannelId}", userId, channelId);
+            throw Rejection("Failed to send message", ex);
+        }
 
+        // The message is saved: do not fail the call from here on, or the client would send it again
+        try
+        {
             // Auto-mark channel as read for the sender (optional feature)
             try
             {
@@ -352,33 +370,34 @@ public class ChatHub : Hub
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "User {UserId} failed to send message to channel {ChannelId}", userId, channelId);
-            await Clients.Caller.SendAsync("Error", $"Failed to send message: {ex.Message}");
+            _logger.LogWarning(ex, "Failed to broadcast message {MessageId} to channel {ChannelId}", message.Id, channelId);
+            await Clients.Caller.SendAsync("Error", "Failed to deliver message");
         }
     }
 
     /// <summary>
-    /// Edit a message
+    /// Edit a message. Fails with a HubException if the change was not saved.
     /// </summary>
     public async Task EditMessage(string channelId, string messageId, UpdateMessageDto dto)
     {
         var userId = GetUserId();
 
+        MessageResponseDto message;
         try
         {
-            var message = await _messageService.UpdateMessageAsync(Guid.Parse(messageId), userId, dto);
-
-            // Broadcast edit to all users in the channel
-            await Clients.Group(channelId).SendAsync("MessageEdited", message);
-
-            _logger.LogInformation("User {UserId} edited message {MessageId} in channel {ChannelId}",
-                userId, messageId, channelId);
+            message = await _messageService.UpdateMessageAsync(Guid.Parse(messageId), userId, dto);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "User {UserId} failed to edit message {MessageId}", userId, messageId);
-            await Clients.Caller.SendAsync("Error", $"Failed to edit message: {ex.Message}");
+            throw Rejection("Failed to edit message", ex);
         }
+
+        // Broadcast edit to all users in the channel
+        await Clients.Group(channelId).SendAsync("MessageEdited", message);
+
+        _logger.LogInformation("User {UserId} edited message {MessageId} in channel {ChannelId}",
+            userId, messageId, channelId);
     }
 
     /// <summary>
@@ -701,17 +720,20 @@ public class ChatHub : Hub
     /// <summary>
     /// Get all users currently active in a voice channel
     /// </summary>
-    public Task<List<object>> GetVoiceChannelUsers(string channelId)
+    public async Task<List<object>> GetVoiceChannelUsers(string channelId)
     {
         var userId = GetUserId();
 
         _logger.LogDebug("User {UserId} requested active users in voice channel {ChannelId}", userId, channelId);
 
+        // Throws if the user is not a member of the channel's guild
+        await _channelService.GetChannelByIdAsync(Guid.Parse(channelId), userId);
+
         lock (_voiceChannelUsers)
         {
             if (!_voiceChannelUsers.ContainsKey(channelId))
             {
-                return Task.FromResult(new List<object>());
+                return new List<object>();
             }
 
             var users = _voiceChannelUsers[channelId]
@@ -727,7 +749,7 @@ public class ChatHub : Hub
                 .Cast<object>()
                 .ToList();
 
-            return Task.FromResult(users);
+            return users;
         }
     }
 

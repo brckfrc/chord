@@ -19,7 +19,7 @@ public class MessageMentionDto
     /// <summary>
     /// The user who was mentioned
     /// </summary>
-    public UserDto MentionedUser { get; set; } = null!;
+    public PublicUserDto MentionedUser { get; set; } = null!;
 }
 
 

@@ -54,7 +54,7 @@ jobs:
       - name: Check last CI workflow status
         id: check-dispatch
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             const { data: workflows } = await github.rest.actions.listWorkflowRuns({

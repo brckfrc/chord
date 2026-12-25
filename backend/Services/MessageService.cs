@@ -2,6 +2,7 @@ using ChordAPI.Data;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ChordAPI.Mappings;
 
@@ -13,17 +14,26 @@ public class MessageService : IMessageService
     private readonly ILogger<MessageService> _logger;
     private readonly IPermissionService _permissionService;
     private readonly IAuditLogService _auditLogService;
+    private readonly IStorageService _storageService;
+
+    private const int MaxContentLength = 4000;
+    private const int MaxAttachments = 10;
+    private const int MaxAttachmentsLength = 8000;
+    private const int MaxAttachmentNameLength = 255;
+    private static readonly JsonSerializerOptions AttachmentJsonOptions = new(JsonSerializerDefaults.Web);
 
     public MessageService(
         AppDbContext context,
         ILogger<MessageService> logger,
         IPermissionService permissionService,
-        IAuditLogService auditLogService)
+        IAuditLogService auditLogService,
+        IStorageService storageService)
     {
         _context = context;
         _logger = logger;
         _permissionService = permissionService;
         _auditLogService = auditLogService;
+        _storageService = storageService;
     }
 
     public async Task<MessageResponseDto> CreateMessageAsync(Guid channelId, Guid userId, CreateMessageDto dto)
@@ -46,13 +56,16 @@ public class MessageService : IMessageService
             throw new UnauthorizedAccessException("You are not a member of this guild");
         }
 
+        ValidateContent(dto.Content);
+        var attachments = NormalizeAttachments(dto.Attachments);
+
         var message = new Message
         {
             Id = Guid.NewGuid(),
             ChannelId = channelId,
             AuthorId = userId,
             Content = dto.Content,
-            Attachments = dto.Attachments,
+            Attachments = attachments,
             CreatedAt = DateTime.UtcNow,
             IsEdited = false
         };
@@ -69,7 +82,7 @@ public class MessageService : IMessageService
             AuditAction.MessageSent,
             "Message",
             message.Id,
-            new { ChannelId = channelId, HasAttachments = dto.Attachments != null && dto.Attachments.Any() },
+            new { ChannelId = channelId, HasAttachments = attachments != null },
             channel.GuildId);
 
         // Extract and save mentions
@@ -81,6 +94,67 @@ public class MessageService : IMessageService
             .FirstAsync(m => m.Id == message.Id);
 
         return messageWithAuthor.ToDto();
+    }
+
+    // Same limits as the DTO attributes, which hub calls skip.
+    private static void ValidateContent(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content) || content.Length > MaxContentLength)
+        {
+            throw new ArgumentException($"Message content must be between 1 and {MaxContentLength} characters");
+        }
+    }
+
+    /// <summary>
+    /// Validate the attachments JSON and keep only the known fields.
+    /// Runs here because hub calls skip the DTO validation attributes.
+    /// </summary>
+    private string? NormalizeAttachments(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        if (json.Length > MaxAttachmentsLength)
+        {
+            throw new ArgumentException("Attachments are too long");
+        }
+
+        List<AttachmentDto?>? attachments;
+        try
+        {
+            attachments = JsonSerializer.Deserialize<List<AttachmentDto?>>(json, AttachmentJsonOptions);
+        }
+        catch (JsonException)
+        {
+            throw new ArgumentException("Attachments are not valid");
+        }
+
+        if (attachments == null || attachments.Count == 0)
+        {
+            return null;
+        }
+
+        if (attachments.Count > MaxAttachments)
+        {
+            throw new ArgumentException($"A message can have at most {MaxAttachments} attachments");
+        }
+
+        if (!attachments.All(IsValidAttachment))
+        {
+            throw new ArgumentException("Attachments are not valid");
+        }
+
+        return JsonSerializer.Serialize(attachments, AttachmentJsonOptions);
+    }
+
+    private bool IsValidAttachment(AttachmentDto? attachment)
+    {
+        return attachment is { Type: "image" or "video" or "document", Size: >= 0 }
+            && !string.IsNullOrWhiteSpace(attachment.Name)
+            && attachment.Name.Length <= MaxAttachmentNameLength
+            && _storageService.GetObjectName(attachment.Url) != null;
     }
 
     /// <summary>
@@ -150,7 +224,7 @@ public class MessageService : IMessageService
         }
     }
 
-    public async Task<PaginatedMessagesDto> GetChannelMessagesAsync(Guid channelId, Guid userId, int page = 1, int pageSize = 50)
+    public async Task<PaginatedMessagesDto> GetChannelMessagesAsync(Guid channelId, Guid userId, int page = 1, int pageSize = 50, Guid? before = null)
     {
         // Validate page and pageSize
         if (page < 1) page = 1;
@@ -175,14 +249,28 @@ public class MessageService : IMessageService
         }
 
         // Get total count (excluding soft deleted messages)
-        var totalCount = await _context.Messages
-            .Where(m => m.ChannelId == channelId && m.DeletedAt == null)
-            .CountAsync();
+        var query = _context.Messages
+            .Where(m => m.ChannelId == channelId && m.DeletedAt == null);
+        var totalCount = await query.CountAsync();
+        var availableCount = totalCount;
+
+        if (before != null)
+        {
+            // The cursor message may have been deleted in the meantime, its position is still valid
+            var cursorTime = await _context.Messages
+                .Where(m => m.Id == before && m.ChannelId == channelId)
+                .Select(m => (DateTime?)m.CreatedAt)
+                .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("Message not found");
+
+            // <= so that messages created at the same instant are not skipped, clients drop duplicates
+            query = query.Where(m => m.CreatedAt <= cursorTime && m.Id != before);
+            availableCount = await query.CountAsync();
+            page = 1;
+        }
 
         // Get paginated messages (ordered by CreatedAt descending - newest first)
-        var messages = await _context.Messages
+        var messages = await query
             .Include(m => m.Author)
-            .Where(m => m.ChannelId == channelId && m.DeletedAt == null)
             .OrderByDescending(m => m.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -196,7 +284,7 @@ public class MessageService : IMessageService
             TotalCount = totalCount,
             PageSize = pageSize,
             CurrentPage = page,
-            HasMore = (page * pageSize) < totalCount
+            HasMore = (page * pageSize) < availableCount
         };
     }
 
@@ -240,6 +328,8 @@ public class MessageService : IMessageService
         {
             throw new UnauthorizedAccessException("Only the message author can edit this message");
         }
+
+        ValidateContent(dto.Content);
 
         message.Content = dto.Content;
         message.UpdatedAt = DateTime.UtcNow;

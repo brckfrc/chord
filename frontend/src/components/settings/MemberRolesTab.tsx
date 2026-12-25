@@ -143,7 +143,7 @@ export function MemberRolesTab({ guildId }: MemberRolesTabProps) {
               >
                 {/* Member Header */}
                 <div
-                  className="p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors"
+                  className="p-3 flex items-center justify-between cursor-pointer transition-colors"
                   onClick={() => setExpandedMember(isExpanded ? null : member.userId)}
                 >
                   <div className="flex items-center gap-3">
@@ -188,7 +188,7 @@ export function MemberRolesTab({ guildId }: MemberRolesTabProps) {
 
                 {/* Expanded Role Management */}
                 {isExpanded && (
-                  <div className="border-t border-border p-4 bg-muted/30 space-y-3">
+                  <div className="border-t border-border p-4 space-y-3">
                     {/* Current Roles */}
                     <div>
                       <p className="text-xs font-medium text-muted-foreground mb-2">
@@ -200,7 +200,7 @@ export function MemberRolesTab({ guildId }: MemberRolesTabProps) {
                             key={role.id}
                             className={cn(
                               "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs",
-                              role.isSystemRole ? "bg-muted" : "bg-primary/20"
+                              role.isSystemRole && "bg-muted"
                             )}
                             style={{
                               borderColor: role.color || "#9E9E9E",

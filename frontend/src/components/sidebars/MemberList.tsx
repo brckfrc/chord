@@ -71,7 +71,7 @@ function MemberItem({ member, isCurrentUser }: MemberItemProps) {
         isCurrentUser && "bg-[#3f4147]"
       )}
     >
-      <div className="relative flex-shrink-0">
+      <div className="relative shrink-0">
         <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-xs">
           {displayName.charAt(0).toUpperCase()}
         </div>
@@ -240,7 +240,7 @@ export function MemberList() {
   return (
     <div className="w-60 bg-secondary flex flex-col h-full border-l border-border">
       {/* Header */}
-      <div className="h-12 px-4 flex items-center border-b border-border shadow-sm flex-shrink-0">
+      <div className="h-12 px-4 flex items-center border-b border-border shadow-xs shrink-0">
         <h2 className="text-sm font-semibold text-foreground">Members — {members.length}</h2>
       </div>
 

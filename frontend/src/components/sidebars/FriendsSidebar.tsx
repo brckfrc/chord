@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useLocation } from "react-router-dom"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { fetchDMs, setSelectedDM, addDMMessage, updateDMUnreadCount } from "@/store/slices/dmsSlice"
+import { fetchDMs, setSelectedDM, addDMMessage, updateDMUnreadCount, updateDMUserStatus } from "@/store/slices/dmsSlice"
+import { updateFriendStatus } from "@/store/slices/friendsSlice"
 import { useSignalR } from "@/hooks/useSignalR"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -57,10 +58,10 @@ function DMItem({ dm }: { dm: DirectMessageChannelDto }) {
                 "w-full px-3 py-2 rounded flex items-center gap-3 transition-colors group relative cursor-pointer",
                 isActive
                     ? "bg-accent"
-                    : "hover:!bg-[#3f4147]"
+                    : "hover:bg-[#3f4147]!"
             )}
         >
-            <div className="relative flex-shrink-0">
+            <div className="relative shrink-0">
                 <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
                     {otherUser.username.charAt(0).toUpperCase()}
                 </div>
@@ -75,7 +76,7 @@ function DMItem({ dm }: { dm: DirectMessageChannelDto }) {
                 <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-medium truncate">{otherUser.username}</p>
                     {dm.lastMessage && (
-                        <span className="text-xs text-muted-foreground flex-shrink-0">
+                        <span className="text-xs text-muted-foreground shrink-0">
                             {formatRelativeTime(dm.lastMessage.createdAt)}
                         </span>
                     )}
@@ -85,7 +86,7 @@ function DMItem({ dm }: { dm: DirectMessageChannelDto }) {
                         {dm.lastMessage?.content || "No messages yet"}
                     </p>
                     {dm.unreadCount > 0 && (
-                        <span className="flex-shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
                             {dm.unreadCount > 99 ? "99+" : dm.unreadCount}
                         </span>
                     )}
@@ -106,6 +107,7 @@ export function FriendsSidebar() {
 
     // SignalR connection for ChatHub (for real-time DM updates)
     const { on: chatOn, isConnected: isChatConnected } = useSignalR("/hubs/chat")
+    const { on: presenceOn, isConnected: isPresenceConnected } = useSignalR("/hubs/presence")
 
     useEffect(() => {
         dispatch(fetchDMs())
@@ -143,6 +145,20 @@ export function FriendsSidebar() {
         }
     }, [isChatConnected, chatOn, dispatch])
 
+    // Keep the status of friends and DM users up to date
+    useEffect(() => {
+        if (!isPresenceConnected) return
+
+        return presenceOn("UserStatusChanged", (data: {
+            userId: string
+            status: number
+            customStatus?: string
+        }) => {
+            dispatch(updateFriendStatus(data))
+            dispatch(updateDMUserStatus(data))
+        })
+    }, [isPresenceConnected, presenceOn, dispatch])
+
     const handleFriendsClick = () => {
         dispatch(setSelectedDM(null))
         navigate("/me")
@@ -154,10 +170,10 @@ export function FriendsSidebar() {
             <div
                 onClick={handleFriendsClick}
                 className={cn(
-                    "h-12 px-4 flex items-center justify-between border-b border-border shadow-sm transition-colors flex-shrink-0 cursor-pointer",
+                    "h-12 px-4 flex items-center justify-between border-b border-border shadow-xs transition-colors shrink-0 cursor-pointer",
                     isFriendsActive
                         ? "bg-accent text-foreground"
-                        : "hover:bg-accent/50 text-muted-foreground hover:text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                 )}
             >
                 <div className="flex items-center gap-2">

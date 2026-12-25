@@ -129,7 +129,7 @@ export function VoiceBar() {
     )}>
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {/* Connection Status Icon */}
-        <div className="flex-shrink-0">{getConnectionIcon()}</div>
+        <div className="shrink-0">{getConnectionIcon()}</div>
 
         {/* Channel Info */}
         <div className="flex-1 min-w-0">
@@ -167,7 +167,7 @@ export function VoiceBar() {
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-transparent"
           onClick={handleDisconnect}
           title="Disconnect"
         >

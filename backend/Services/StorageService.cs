@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ChordAPI.Models.DTOs;
 using Microsoft.AspNetCore.Http;
 using Minio;
@@ -13,7 +14,7 @@ public class StorageService : IStorageService
     private readonly IMinioClient _minioClient;
     private readonly ILogger<StorageService> _logger;
     private readonly string _bucketName;
-    private readonly string _publicEndpoint;
+    private readonly string _publicBaseUrl;
 
     // File size limits
     private const long MaxFileSizeBytes = 25 * 1024 * 1024; // 25MB
@@ -48,7 +49,8 @@ public class StorageService : IStorageService
         _minioClient = minioClient;
         _logger = logger;
         _bucketName = configuration["Minio:BucketName"] ?? "chord-uploads";
-        _publicEndpoint = configuration["Minio:PublicEndpoint"] ?? "http://localhost:9000";
+        var publicEndpoint = configuration["Minio:PublicEndpoint"] ?? "http://localhost:9000";
+        _publicBaseUrl = $"{publicEndpoint}/{_bucketName}/";
     }
 
     public async Task<UploadResponseDto> UploadFileAsync(IFormFile file, Guid userId)
@@ -73,6 +75,10 @@ public class StorageService : IStorageService
 
         // Generate unique file path
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!Regex.IsMatch(extension, @"^\.[a-z0-9]{1,10}\z"))
+        {
+            extension = string.Empty;
+        }
         var objectName = $"{userId}/{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}-{Guid.NewGuid():N}{extension}";
 
         // Upload to MinIO
@@ -89,7 +95,7 @@ public class StorageService : IStorageService
         _logger.LogInformation("File uploaded: {ObjectName} by user {UserId}", objectName, userId);
 
         // Build public URL
-        var url = $"{_publicEndpoint}/{_bucketName}/{objectName}";
+        var url = $"{_publicBaseUrl}{objectName}";
 
         return new UploadResponseDto
         {
@@ -106,7 +112,7 @@ public class StorageService : IStorageService
     {
         try
         {
-            var objectName = ExtractObjectNameFromUrl(fileUrl);
+            var objectName = GetObjectName(fileUrl);
             if (string.IsNullOrEmpty(objectName))
             {
                 _logger.LogWarning("Could not extract object name from URL: {FileUrl}", fileUrl);
@@ -129,7 +135,7 @@ public class StorageService : IStorageService
 
     public async Task<string> GeneratePresignedUrlAsync(string fileUrl, int expiryMinutes = 60)
     {
-        var objectName = ExtractObjectNameFromUrl(fileUrl);
+        var objectName = GetObjectName(fileUrl);
         if (string.IsNullOrEmpty(objectName))
         {
             throw new ArgumentException("Invalid file URL");
@@ -162,7 +168,7 @@ public class StorageService : IStorageService
         _logger.LogInformation("Bytes uploaded: {ObjectName}", objectName);
 
         // Build public URL
-        var url = $"{_publicEndpoint}/{_bucketName}/{objectName}";
+        var url = $"{_publicBaseUrl}{objectName}";
         return url;
     }
 
@@ -209,14 +215,36 @@ public class StorageService : IStorageService
         }
     }
 
-    private string? ExtractObjectNameFromUrl(string fileUrl)
+    public string? GetObjectName(string? fileUrl)
     {
         // URL format: http://localhost:9000/chord-uploads/userId/timestamp-guid.ext
-        var bucketPath = $"/{_bucketName}/";
-        var index = fileUrl.IndexOf(bucketPath);
-        if (index < 0) return null;
+        if (fileUrl == null || !fileUrl.StartsWith(_publicBaseUrl, StringComparison.Ordinal))
+        {
+            return null;
+        }
 
-        return fileUrl.Substring(index + bucketPath.Length);
+        // Avatar and icon URLs carry a ?v=<timestamp> suffix that is not part of the object name
+        var objectName = fileUrl.Substring(_publicBaseUrl.Length);
+        var queryIndex = objectName.IndexOf('?');
+        if (queryIndex >= 0)
+        {
+            objectName = objectName.Substring(0, queryIndex);
+        }
+
+        // Names we generate need no escaping, so anything encoded is not ours
+        if (!Regex.IsMatch(objectName, @"^[A-Za-z0-9._/-]+\z"))
+        {
+            return null;
+        }
+
+        return objectName.Split('/').Any(segment => segment is "" or "." or "..") ? null : objectName;
+    }
+
+    public bool IsUserFile(string? fileUrl, Guid userId)
+    {
+        var objectName = GetObjectName(fileUrl);
+        return objectName != null
+            && (objectName.StartsWith($"{userId}/", StringComparison.Ordinal)
+                || objectName == $"avatars/{userId}.webp");
     }
 }
-

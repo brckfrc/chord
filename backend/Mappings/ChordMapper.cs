@@ -11,7 +11,10 @@ namespace ChordAPI.Mappings;
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public static partial class ChordMapper
 {
+    // Own account only: contains the email address.
     public static partial UserDto ToDto(this User user);
+
+    public static partial PublicUserDto ToPublicDto(this User user);
 
     [MapProperty("Members.Count", nameof(GuildResponseDto.MemberCount))]
     [MapProperty("Channels.Count", nameof(GuildResponseDto.ChannelCount))]
@@ -21,7 +24,7 @@ public static partial class ChordMapper
     [MapperIgnoreTarget(nameof(ChannelResponseDto.UnreadCount))]
     public static partial ChannelResponseDto ToDto(this Channel channel);
 
-    // Role has never been filled from GuildMember (no such column); kept as before.
+    // Role is filled in by the caller (from guild ownership and role permissions).
     [MapperIgnoreTarget(nameof(GuildMemberDto.Role))]
     public static partial GuildMemberDto ToDto(this GuildMember member);
 

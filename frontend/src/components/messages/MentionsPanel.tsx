@@ -218,7 +218,7 @@ function MentionItem({ mention, channelName, onClick }: MentionItemProps) {
       )}
     >
       <div className="flex items-start gap-3">
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-xs">
+        <div className="shrink-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-xs">
           {mention.message.author.displayName.charAt(0).toUpperCase()}
         </div>
         <div className="flex-1 min-w-0">

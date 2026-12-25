@@ -1,10 +1,11 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit"
-import { dmsApi, type DirectMessageChannelDto, type DirectMessageDto } from "@/lib/api/dms"
+import { dmsApi, DM_PAGE_SIZE, type DirectMessageChannelDto, type DirectMessageDto } from "@/lib/api/dms"
 
 interface DMsState {
   dms: DirectMessageChannelDto[]
   selectedDMId: string | null
   messages: Record<string, DirectMessageDto[]> // dmId -> messages[]
+  hasMore: Record<string, boolean> // dmId -> older messages may exist
   typingUsers: Record<string, { userId: string; username: string }[]> // dmId -> typing users
   isLoading: boolean
   error: string | null
@@ -14,6 +15,7 @@ const initialState: DMsState = {
   dms: [],
   selectedDMId: null,
   messages: {},
+  hasMore: {},
   typingUsers: {},
   isLoading: false,
   error: null,
@@ -35,9 +37,9 @@ export const fetchDMs = createAsyncThunk(
 
 export const fetchDMMessages = createAsyncThunk(
   "dms/fetchDMMessages",
-  async ({ dmId, page = 1 }: { dmId: string; page?: number }, { rejectWithValue }) => {
+  async ({ dmId, before }: { dmId: string; before?: string }, { rejectWithValue }) => {
     try {
-      const messages = await dmsApi.getDMMessages(dmId, page)
+      const messages = await dmsApi.getDMMessages(dmId, before)
       return { dmId, messages }
     } catch (error) {
       const err = error as { response?: { data?: { message?: string } } }
@@ -80,6 +82,9 @@ const dmsSlice = createSlice({
       const { dmId, message } = action.payload
       if (!state.messages[dmId]) {
         state.messages[dmId] = []
+      }
+      if (state.messages[dmId].some((m) => m.id === message.id)) {
+        return
       }
       state.messages[dmId].push(message)
       
@@ -150,6 +155,19 @@ const dmsSlice = createSlice({
     // Clear messages for a DM
     clearDMMessages: (state, action: PayloadAction<string>) => {
       delete state.messages[action.payload]
+      delete state.hasMore[action.payload]
+    },
+    // Status of another user changed (from PresenceHub)
+    updateDMUserStatus: (
+      state,
+      action: PayloadAction<{ userId: string; status: number; customStatus?: string }>
+    ) => {
+      const { userId, status, customStatus } = action.payload
+      const dm = state.dms.find((d) => d.otherUser?.id === userId)
+      if (dm) {
+        dm.otherUser.status = status
+        dm.otherUser.customStatus = customStatus
+      }
     },
     // Update unread count for a DM (for real-time updates via SignalR)
     updateDMUnreadCount: (
@@ -186,7 +204,18 @@ const dmsSlice = createSlice({
       .addCase(fetchDMMessages.fulfilled, (state, action) => {
         state.isLoading = false
         const { dmId, messages } = action.payload
-        state.messages[dmId] = messages
+        const { before } = action.meta.arg
+        if (before) {
+          const current = state.messages[dmId] ?? []
+          // The list was reloaded in the meantime, these messages no longer connect to it
+          if (current[0]?.id !== before) return
+          const knownIds = new Set(current.map((m) => m.id))
+          state.messages[dmId] = [...messages.filter((m) => !knownIds.has(m.id)), ...current]
+        } else {
+          state.messages[dmId] = messages
+        }
+        // The API returns a plain list: a full page means there may be more
+        state.hasMore[dmId] = messages.length >= DM_PAGE_SIZE
       })
       .addCase(fetchDMMessages.rejected, (state, action) => {
         state.isLoading = false
@@ -226,6 +255,7 @@ export const {
   removeDMTypingUser,
   clearDMMessages,
   updateDMUnreadCount,
+  updateDMUserStatus,
 } = dmsSlice.actions
 
 export default dmsSlice.reducer

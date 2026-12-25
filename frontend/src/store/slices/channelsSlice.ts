@@ -126,6 +126,15 @@ const channelsSlice = createSlice({
       state.channelsByGuild[guildId] = channels
       state.channels = channels
     },
+    clearChannelUnread: (state, action: PayloadAction<string>) => {
+      const lists = [state.channels, ...Object.values(state.channelsByGuild)]
+      for (const list of lists) {
+        const channel = list.find((c) => c.id === action.payload)
+        if (channel?.unreadCount) {
+          channel.unreadCount = undefined
+        }
+      }
+    },
     clearError: (state) => {
       state.error = null
     },
@@ -181,6 +190,7 @@ export const {
   removeVoiceChannelUser,
   clearChannels,
   setGuildChannels,
+  clearChannelUnread,
   clearError,
 } = channelsSlice.actions
 export default channelsSlice.reducer

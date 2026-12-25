@@ -1,11 +1,11 @@
 import { api } from "../api"
-import { type UserDto } from "./auth"
+import { type PublicUserDto } from "./auth"
 
 export interface DirectMessageChannelDto {
   id: string
   createdAt: string
   lastMessageAt?: string
-  otherUser: UserDto
+  otherUser: PublicUserDto
   lastMessage?: DirectMessageDto
   unreadCount: number
 }
@@ -18,7 +18,7 @@ export interface DirectMessageDto {
   createdAt: string
   editedAt?: string
   isDeleted: boolean
-  sender: UserDto
+  sender: PublicUserDto
 }
 
 export interface SendDirectMessageDto {
@@ -28,6 +28,8 @@ export interface SendDirectMessageDto {
 export interface UpdateDirectMessageDto {
   content: string
 }
+
+export const DM_PAGE_SIZE = 50
 
 export const dmsApi = {
   /**
@@ -55,15 +57,15 @@ export const dmsApi = {
   },
 
   /**
-   * Get messages from a DM channel (paginated)
+   * Get the latest messages of a DM channel, or the ones older than the message `before`
    */
   getDMMessages: async (
     dmId: string,
-    page: number = 1,
-    pageSize: number = 50
+    before?: string,
+    pageSize: number = DM_PAGE_SIZE
   ): Promise<DirectMessageDto[]> => {
     const response = await api.get<DirectMessageDto[]>(`/dms/${dmId}/messages`, {
-      params: { page, pageSize },
+      params: { pageSize, before },
     })
     return response.data
   },

@@ -253,7 +253,7 @@ export function ChannelSidebar() {
     return (
         <div className="w-60 bg-secondary flex flex-col h-full">
             {/* Guild Header */}
-            <div className="h-12 px-4 flex items-center justify-between border-b border-border shadow-sm flex-shrink-0 group">
+            <div className="h-12 px-4 flex items-center justify-between border-b border-border shadow-xs shrink-0 group">
                 <h2 className="text-sm font-semibold text-foreground truncate">
                     {activeGuild?.name || "Guild"}
                 </h2>
@@ -311,13 +311,13 @@ export function ChannelSidebar() {
                                         "w-full px-2 py-1.5 rounded flex items-center gap-2 text-sm transition-colors group cursor-pointer relative",
                                         channelId === channel.id
                                             ? "bg-[#1e1f22] text-foreground"
-                                            : "hover:!bg-[#3f4147]"
+                                            : "hover:bg-[#3f4147]!"
                                     )}
                                 >
                                     <Megaphone className="h-4 w-4 text-muted-foreground" />
                                     <span className="flex-1 text-left truncate">{channel.name}</span>
-                                    {channel.unreadCount && channel.unreadCount > 0 && (
-                                        <span className="flex-shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
+                                    {!!channel.unreadCount && channel.unreadCount > 0 && (
+                                        <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
                                             {channel.unreadCount > 99 ? "99+" : channel.unreadCount}
                                         </span>
                                     )}
@@ -355,13 +355,13 @@ export function ChannelSidebar() {
                                         "w-full px-2 py-1.5 rounded flex items-center gap-2 text-sm transition-colors group cursor-pointer relative",
                                         channelId === channel.id
                                             ? "bg-[#1e1f22] text-foreground"
-                                            : "hover:!bg-[#3f4147]"
+                                            : "hover:bg-[#3f4147]!"
                                     )}
                                 >
                                     <Hash className="h-4 w-4 text-muted-foreground" />
                                     <span className="flex-1 text-left truncate">{channel.name}</span>
-                                    {channel.unreadCount && channel.unreadCount > 0 && (
-                                        <span className="flex-shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
+                                    {!!channel.unreadCount && channel.unreadCount > 0 && (
+                                        <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
                                             {channel.unreadCount > 99 ? "99+" : channel.unreadCount}
                                         </span>
                                     )}
@@ -399,7 +399,7 @@ export function ChannelSidebar() {
                                             "w-full px-2 py-1.5 rounded flex items-center gap-2 text-sm transition-colors cursor-pointer",
                                             activeVoiceChannelId === channel.id
                                                 ? "text-primary"
-                                                : "hover:!bg-[#3f4147] text-muted-foreground"
+                                                : "hover:bg-[#3f4147]! text-muted-foreground"
                                         )}
                                     >
                                         <Mic className={cn(

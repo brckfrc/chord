@@ -3,6 +3,16 @@ import * as signalR from "@microsoft/signalr";
 import { useAppSelector } from "@/store/hooks";
 import { connectionManager } from "./useSignalRConnectionManager";
 
+/**
+ * Reason given by the server when it rejected a hub call, or undefined when the call
+ * failed on the way (no connection, connection lost).
+ */
+export function getHubRejection(error: unknown): string | undefined {
+  const message = error instanceof Error ? error.message : "";
+  if (!message.includes(" on the server.")) return undefined;
+  return message.split("HubException: ")[1] ?? "The server could not process the request";
+}
+
 interface UseSignalROptions {
   onConnected?: () => void;
   onDisconnected?: () => void;

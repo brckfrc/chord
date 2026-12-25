@@ -98,11 +98,24 @@ export const uploadApi = {
 };
 
 /**
+ * Attachment data comes from other users, so only plain web links are used
+ */
+export function isWebUrl(url: unknown): url is string {
+  if (typeof url !== "string") return false;
+  try {
+    return ["http:", "https:"].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * File validation utilities
  */
 export const fileValidation = {
   MAX_FILE_SIZE: 25 * 1024 * 1024, // 25MB
   MAX_VIDEO_DURATION: 120, // 2 minutes in seconds
+  MAX_ATTACHMENTS: 10, // Per message
 
   ALLOWED_IMAGE_TYPES: [
     "image/jpeg",

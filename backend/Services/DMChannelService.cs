@@ -2,6 +2,7 @@ using ChordAPI.Data;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using ChordAPI.Hubs;
 using ChordAPI.Mappings;
 
 namespace ChordAPI.Services;
@@ -156,7 +157,7 @@ public class DMChannelService : IDMChannelService
                     CreatedAt = lastMessage.CreatedAt,
                     EditedAt = lastMessage.EditedAt,
                     IsDeleted = lastMessage.IsDeleted,
-                    Sender = lastMessage.Sender.ToDto()
+                    Sender = lastMessage.Sender.ToPublicDto()
                 };
             }
         }
@@ -166,7 +167,7 @@ public class DMChannelService : IDMChannelService
             Id = channel.Id,
             CreatedAt = channel.CreatedAt,
             LastMessageAt = channel.LastMessageAt,
-            OtherUser = otherUser.ToDto(),
+            OtherUser = otherUser.ToPublicDto().WithCurrentStatus(),
             LastMessage = lastMessageDto,
             UnreadCount = unreadCount
         };

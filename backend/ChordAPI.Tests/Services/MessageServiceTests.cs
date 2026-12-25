@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ChordAPI.Data;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
@@ -11,10 +12,13 @@ namespace ChordAPI.Tests.Services;
 
 public class MessageServiceTests : IDisposable
 {
+    private const string StorageUrl = "http://localhost:9000/chord-uploads/";
+
     private readonly AppDbContext _context;
     private readonly Mock<ILogger<MessageService>> _loggerMock;
     private readonly Mock<IPermissionService> _permissionServiceMock;
     private readonly Mock<IAuditLogService> _auditLogServiceMock;
+    private readonly Mock<IStorageService> _storageServiceMock;
     private readonly MessageService _messageService;
 
     public MessageServiceTests()
@@ -35,11 +39,17 @@ public class MessageServiceTests : IDisposable
             It.IsAny<string?>(), It.IsAny<string?>()))
             .Returns(Task.CompletedTask);
 
+        // Setup storage mock: only URLs under StorageUrl are ours
+        _storageServiceMock = new Mock<IStorageService>();
+        _storageServiceMock.Setup(x => x.GetObjectName(It.IsAny<string?>()))
+            .Returns((string? url) => url != null && url.StartsWith(StorageUrl) ? url.Substring(StorageUrl.Length) : null);
+
         _messageService = new MessageService(
             _context,
             _loggerMock.Object,
             _permissionServiceMock.Object,
-            _auditLogServiceMock.Object
+            _auditLogServiceMock.Object,
+            _storageServiceMock.Object
         );
     }
 
@@ -154,6 +164,35 @@ public class MessageServiceTests : IDisposable
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => _messageService.CreateMessageAsync(channelId, unauthorizedUserId, createDto)
         );
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(4000, true)]
+    [InlineData(4001, false)]
+    public async Task CreateAndUpdateMessageAsync_EnforceContentLength(int length, bool isValid)
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var content = new string('a', length);
+        var existingId = (await AddMessagesAsync(channelId, userId, 1))[0];
+
+        var createError = await Record.ExceptionAsync(() => _messageService.CreateMessageAsync(
+            channelId, userId, new CreateMessageDto { Content = content }));
+        var updateError = await Record.ExceptionAsync(() => _messageService.UpdateMessageAsync(
+            existingId, userId, new UpdateMessageDto { Content = content }));
+
+        if (isValid)
+        {
+            Assert.Null(createError);
+            Assert.Null(updateError);
+        }
+        else
+        {
+            Assert.IsType<ArgumentException>(createError);
+            Assert.IsType<ArgumentException>(updateError);
+            Assert.Equal("message 0", Assert.Single(_context.Messages.ToList()).Content);
+        }
     }
 
     [Fact]
@@ -277,6 +316,67 @@ public class MessageServiceTests : IDisposable
         Assert.Equal(2, result.Messages.Count());
         Assert.Equal(2, result.TotalCount);
         Assert.False(result.HasMore);
+    }
+
+    [Fact]
+    public async Task GetChannelMessagesAsync_Before_ReturnsOlderMessages()
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var ids = await AddMessagesAsync(channelId, userId, 5);
+
+        var firstPage = await _messageService.GetChannelMessagesAsync(channelId, userId, 1, 2);
+        // A new message must not shift the next page
+        await _messageService.CreateMessageAsync(channelId, userId, new CreateMessageDto { Content = "new" });
+        var secondPage = await _messageService.GetChannelMessagesAsync(
+            channelId, userId, pageSize: 2, before: firstPage.Messages.Last().Id);
+        var lastPage = await _messageService.GetChannelMessagesAsync(
+            channelId, userId, pageSize: 2, before: secondPage.Messages.Last().Id);
+
+        Assert.Equal(new[] { ids[4], ids[3] }, firstPage.Messages.Select(m => m.Id));
+        Assert.Equal(new[] { ids[2], ids[1] }, secondPage.Messages.Select(m => m.Id));
+        Assert.True(secondPage.HasMore);
+        Assert.Equal(new[] { ids[0] }, lastPage.Messages.Select(m => m.Id));
+        Assert.False(lastPage.HasMore);
+    }
+
+    [Fact]
+    public async Task GetChannelMessagesAsync_BeforeDeletedMessage_StillWorks()
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var ids = await AddMessagesAsync(channelId, userId, 3);
+        (await _context.Messages.FirstAsync(m => m.Id == ids[1])).DeletedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        var result = await _messageService.GetChannelMessagesAsync(channelId, userId, before: ids[1]);
+
+        Assert.Equal(ids[0], Assert.Single(result.Messages).Id);
+    }
+
+    [Fact]
+    public async Task GetChannelMessagesAsync_BeforeMessageOfOtherChannel_ThrowsKeyNotFoundException()
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var otherIds = await AddMessagesAsync(Guid.NewGuid(), userId, 1);
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => _messageService.GetChannelMessagesAsync(channelId, userId, before: otherIds[0]));
+    }
+
+    // Returns the message IDs, oldest first
+    private async Task<List<Guid>> AddMessagesAsync(Guid channelId, Guid authorId, int count)
+    {
+        var start = DateTime.UtcNow.AddHours(-1);
+        var messages = Enumerable.Range(0, count).Select(i => new Message
+        {
+            Id = Guid.NewGuid(),
+            ChannelId = channelId,
+            AuthorId = authorId,
+            Content = $"message {i}",
+            CreatedAt = start.AddMinutes(i)
+        }).ToList();
+        _context.Messages.AddRange(messages);
+        await _context.SaveChangesAsync();
+        return messages.Select(m => m.Id).ToList();
     }
 
     [Fact]
@@ -790,5 +890,79 @@ public class MessageServiceTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _messageService.UnpinMessageAsync(channelId, message.Id, userId)
         );
+    }
+
+    private static string AttachmentJson(string url, string type = "image", string name = "a.png") =>
+        JsonSerializer.Serialize(new { url, type, size = 10, name, duration = (int?)null });
+
+    [Fact]
+    public async Task CreateMessageAsync_StoredAttachment_KeepsKnownFieldsOnly()
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+        var url = StorageUrl + "user/file.png";
+
+        var result = await _messageService.CreateMessageAsync(channelId, userId, new CreateMessageDto
+        {
+            Content = "file",
+            Attachments = $$"""[{"url":"{{url}}","type":"image","size":10,"name":"a.png","extra":"x"}]"""
+        });
+
+        using var json = JsonDocument.Parse(result.Attachments!);
+        Assert.Equal(1, json.RootElement.GetArrayLength());
+        var attachment = json.RootElement[0];
+        Assert.Equal(url, attachment.GetProperty("url").GetString());
+        Assert.Equal("image", attachment.GetProperty("type").GetString());
+        Assert.Equal(10, attachment.GetProperty("size").GetInt64());
+        Assert.Equal("a.png", attachment.GetProperty("name").GetString());
+        Assert.False(attachment.TryGetProperty("extra", out _));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("[]")]
+    public async Task CreateMessageAsync_NoAttachments_StoresNull(string? attachments)
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+
+        var result = await _messageService.CreateMessageAsync(channelId, userId, new CreateMessageDto
+        {
+            Content = "text",
+            Attachments = attachments
+        });
+
+        Assert.Null(result.Attachments);
+    }
+
+    public static TheoryData<string> InvalidAttachments => new()
+    {
+        "not json",
+        "{}",
+        "[null]",
+        "[{}]",
+        $"[{AttachmentJson("https://example.com/file.png")}]",
+        $"[{AttachmentJson("javascript:void(0)", "document")}]",
+        $"[{AttachmentJson(StorageUrl + "user/ok.png")},{AttachmentJson("https://example.com/file.png")}]",
+        $"[{AttachmentJson(StorageUrl + "user/file.png", "other")}]",
+        $"[{AttachmentJson(StorageUrl + "user/file.png", name: "")}]",
+        $"[{AttachmentJson(StorageUrl + "user/file.png", name: new string('a', 256))}]",
+        $"[{string.Join(",", Enumerable.Repeat(AttachmentJson(StorageUrl + "user/file.png"), 11))}]",
+        $"[{AttachmentJson(StorageUrl + "user/file.png")}]" + new string(' ', 8000)
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidAttachments))]
+    public async Task CreateMessageAsync_InvalidAttachments_ThrowsAndStoresNothing(string attachments)
+    {
+        var (userId, _, channelId) = await SetupBasicScenarioAsync();
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _messageService.CreateMessageAsync(channelId, userId, new CreateMessageDto
+            {
+                Content = "file",
+                Attachments = attachments
+            }));
+
+        Assert.Equal(0, _context.Messages.Count());
     }
 }

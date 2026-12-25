@@ -165,12 +165,12 @@ export function StatusUpdateModal({ open, onOpenChange, anchorRef }: StatusUpdat
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left",
                 selectedStatus === option.value
-                  ? "bg-primary/20 text-primary-foreground"
+                  ? "text-primary-foreground"
                   : "text-foreground hover:bg-muted",
                 (isLoading || selectedStatus === option.value) && "opacity-50 cursor-not-allowed"
               )}
             >
-              <div className={cn("w-3 h-3 rounded-full flex-shrink-0", option.color)} />
+              <div className={cn("w-3 h-3 rounded-full shrink-0", option.color)} />
               <span>{option.label}</span>
               {selectedStatus === option.value && (
                 <Check className="ml-auto h-4 w-4" />

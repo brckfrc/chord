@@ -2,6 +2,7 @@ using ChordAPI.Data;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using ChordAPI.Hubs;
 using ChordAPI.Mappings;
 
 namespace ChordAPI.Services;
@@ -272,12 +273,11 @@ public class GuildService : IGuildService
             _logger.LogWarning(ex, "Failed to assign general role to user {UserId} in guild {GuildId}", userIdToAdd, guildId);
         }
 
-        // Reload with navigation properties
-        var memberWithUser = await _context.GuildMembers
-            .Include(gm => gm.User)
-            .FirstAsync(gm => gm.GuildId == guildId && gm.UserId == userIdToAdd);
+        // Reload with user and role
+        var members = await LoadMemberDtosAsync(
+            _context.GuildMembers.Where(gm => gm.GuildId == guildId && gm.UserId == userIdToAdd));
 
-        return memberWithUser.ToDto();
+        return members.Single();
     }
 
     public async Task RemoveMemberAsync(Guid guildId, Guid requesterId, Guid userIdToRemove)
@@ -335,12 +335,37 @@ public class GuildService : IGuildService
             throw new UnauthorizedAccessException("You are not a member of this guild");
         }
 
-        var members = await _context.GuildMembers
-            .Where(gm => gm.GuildId == guildId)
+        var members = await LoadMemberDtosAsync(_context.GuildMembers.Where(gm => gm.GuildId == guildId));
+
+        // The requester may load the list before the presence connection is up
+        foreach (var member in members.Where(m => m.UserId != userId))
+        {
+            member.User?.WithCurrentStatus();
+        }
+
+        return members;
+    }
+
+    // Loads members with their user and role in a single query.
+    private static async Task<List<GuildMemberDto>> LoadMemberDtosAsync(IQueryable<GuildMember> query)
+    {
+        var rows = await query
             .Include(gm => gm.User)
+            .Select(gm => new
+            {
+                Member = gm,
+                IsOwner = gm.Guild.OwnerId == gm.UserId,
+                IsAdmin = gm.MemberRoles.Any(mr =>
+                    (mr.Role.Permissions & (long)GuildPermission.Administrator) != 0)
+            })
             .ToListAsync();
 
-        return members.Select(x => x.ToDto()).ToList();
+        return rows.Select(row =>
+        {
+            var dto = row.Member.ToDto();
+            dto.Role = row.IsOwner ? "Owner" : row.IsAdmin ? "Admin" : "Member";
+            return dto;
+        }).ToList();
     }
 }
 

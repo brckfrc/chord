@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useParams } from "react-router-dom"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
@@ -13,6 +13,7 @@ import {
   clearDMMessages,
 } from "@/store/slices/dmsSlice"
 import { useSignalR } from "@/hooks/useSignalR"
+import { useToast } from "@/hooks/use-toast"
 import { dmsApi, type DirectMessageDto } from "@/lib/api/dms"
 import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
@@ -24,11 +25,16 @@ import { formatDMTime } from "@/lib/dateUtils"
 export function DMView() {
   const { channelId } = useParams<{ channelId: string }>()
   const dispatch = useAppDispatch()
-  const { dms, messages, typingUsers, isLoading } = useAppSelector((state) => state.dms)
+  const { toast } = useToast()
+  const { dms, messages, hasMore, typingUsers, isLoading } = useAppSelector((state) => state.dms)
   const { user } = useAppSelector((state) => state.auth)
   const [messageText, setMessageText] = useState("")
   const [isSending, setIsSending] = useState(false)
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
+  // Distance from the bottom while older messages load, to keep the view in place
+  const scrollFromBottomRef = useRef<number | null>(null)
   const typingTimeoutRef = useRef<number | undefined>(undefined)
 
   // SignalR connection for ChatHub
@@ -61,8 +67,9 @@ export function DMView() {
   useEffect(() => {
     if (!channelId || !isChatConnected) return
 
+    // The server sends messages of every DM to the user, not only of the open one
     const handleDMReceiveMessage = (message: DirectMessageDto) => {
-      dispatch(addDMMessage({ dmId: channelId, message }))
+      dispatch(addDMMessage({ dmId: message.channelId, message }))
     }
 
     const handleDMMessageEdited = (message: DirectMessageDto) => {
@@ -109,9 +116,38 @@ export function DMView() {
 
   // Auto-scroll to bottom when new messages arrive
   const currentMessages = messages[channelId || ""]
+  const oldestMessageId = currentMessages?.[0]?.id
+  const latestMessageId = currentMessages?.[currentMessages.length - 1]?.id
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [currentMessages])
+  }, [latestMessageId])
+
+  // Older messages were added above: stay at the message the user was looking at
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current
+    if (container && scrollFromBottomRef.current !== null) {
+      container.scrollTop = container.scrollHeight - scrollFromBottomRef.current
+    }
+    scrollFromBottomRef.current = null
+  }, [oldestMessageId])
+
+  const handleLoadOlder = async () => {
+    if (!channelId || !oldestMessageId || isLoadingOlder) return
+
+    setIsLoadingOlder(true)
+    if (messagesContainerRef.current) {
+      const { scrollHeight, scrollTop } = messagesContainerRef.current
+      scrollFromBottomRef.current = scrollHeight - scrollTop
+    }
+    try {
+      await dispatch(fetchDMMessages({ dmId: channelId, before: oldestMessageId })).unwrap()
+    } catch (error) {
+      scrollFromBottomRef.current = null
+      console.error("Failed to load older messages:", error)
+    } finally {
+      setIsLoadingOlder(false)
+    }
+  }
 
   // Mark DM as read when messages are loaded
   useEffect(() => {
@@ -152,6 +188,12 @@ export function DMView() {
       chatInvoke("StopTypingInDM", channelId).catch(console.error)
     } catch (error) {
       console.error("Failed to send DM:", error)
+      const err = error as { response?: { data?: { message?: string } } }
+      toast({
+        title: "Message not sent",
+        description: err.response?.data?.message || "Please try again.",
+        variant: "destructive",
+      })
     } finally {
       setIsSending(false)
     }
@@ -198,7 +240,7 @@ export function DMView() {
   return (
     <div className="flex h-full flex-col bg-background">
       {/* DM Header */}
-      <div className="h-12 border-b border-border px-4 flex items-center shadow-sm flex-shrink-0">
+      <div className="h-12 border-b border-border px-4 flex items-center shadow-xs shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
             {otherUser.username?.charAt(0).toUpperCase() || "?"}
@@ -208,7 +250,20 @@ export function DMView() {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+        {hasMore[channelId || ""] && (
+          <div className="flex justify-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLoadOlder}
+              disabled={isLoadingOlder}
+              className="text-xs"
+            >
+              {isLoadingOlder ? "Loading..." : "Load older messages"}
+            </Button>
+          </div>
+        )}
         {dmMessages.length === 0 ? (
           <div className="flex items-center justify-center h-full text-muted-foreground">
             <p>No messages yet. Start the conversation!</p>
@@ -222,7 +277,7 @@ export function DMView() {
                 message.senderId === user?.id && "flex-row-reverse"
               )}
             >
-              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold flex-shrink-0">
+              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold shrink-0">
                 {message.sender.username?.charAt(0).toUpperCase() || "?"}
               </div>
               <div
@@ -256,7 +311,7 @@ export function DMView() {
                   {message.isDeleted ? (
                     <span className="text-sm">Message deleted</span>
                   ) : (
-                    <p className="text-sm whitespace-pre-wrap break-words">
+                    <p className="text-sm whitespace-pre-wrap wrap-break-word">
                       {message.content}
                     </p>
                   )}
@@ -276,7 +331,7 @@ export function DMView() {
       )}
 
       {/* Message input */}
-      <div className="border-t border-border p-4 flex-shrink-0">
+      <div className="border-t border-border p-4 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault()

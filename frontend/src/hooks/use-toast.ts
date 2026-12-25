@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react"
+import { useSyncExternalStore } from "react"
 
 export interface Toast {
   id: string
@@ -7,45 +7,50 @@ export interface Toast {
   variant?: "default" | "destructive"
 }
 
-let toastCount = 0
+const TOAST_LIMIT = 3
+const TOAST_DURATION_MS = 5000
 
-function genId() {
-  toastCount = (toastCount + 1) % Number.MAX_VALUE
-  return toastCount.toString()
+// The list lives outside React so that every useToast() caller and <Toaster /> share it.
+let toasts: Toast[] = []
+let toastCount = 0
+const listeners = new Set<() => void>()
+
+function setToasts(next: Toast[]) {
+  toasts = next
+  listeners.forEach((listener) => listener())
 }
 
-export function useToast() {
-  const [toasts, setToasts] = useState<Toast[]>([])
-
-  const dismiss = useCallback((toastId?: string) => {
-    setToasts((prev) =>
-      prev.filter((t) => t.id !== toastId)
-    )
-  }, [])
-
-  const toast = useCallback(
-    ({ ...props }: Omit<Toast, "id">) => {
-      const id = genId()
-      const newToast = {
-        id,
-        ...props,
-      }
-
-      setToasts((prev) => [...prev, newToast])
-
-      return {
-        id,
-        dismiss: () => dismiss(id),
-      }
-    },
-    [dismiss]
-  )
-
-  return {
-    toast,
-    dismiss,
-    toasts,
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
   }
 }
 
+function getSnapshot() {
+  return toasts
+}
 
+function dismiss(toastId: string) {
+  setToasts(toasts.filter((t) => t.id !== toastId))
+}
+
+function toast(props: Omit<Toast, "id">) {
+  const id = (++toastCount).toString()
+
+  setToasts([...toasts, { ...props, id }].slice(-TOAST_LIMIT))
+  setTimeout(() => dismiss(id), TOAST_DURATION_MS)
+
+  return {
+    id,
+    dismiss: () => dismiss(id),
+  }
+}
+
+export function useToast() {
+  return {
+    toast,
+    dismiss,
+    toasts: useSyncExternalStore(subscribe, getSnapshot),
+  }
+}

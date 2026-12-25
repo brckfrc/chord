@@ -10,7 +10,7 @@ public class DirectMessageChannelDto
     public DateTime? LastMessageAt { get; set; }
 
     // The other user in this DM (not the current user)
-    public UserDto OtherUser { get; set; } = null!;
+    public PublicUserDto OtherUser { get; set; } = null!;
 
     // Last message preview (optional, for DM list)
     public DirectMessageDto? LastMessage { get; set; }

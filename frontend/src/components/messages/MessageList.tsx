@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { useAppSelector, useAppDispatch } from "@/store/hooks"
 import { fetchMessages } from "@/store/slices/messagesSlice"
@@ -13,7 +13,7 @@ interface MessageListProps {
 export function MessageList({ channelId }: MessageListProps) {
   const dispatch = useAppDispatch()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { messagesByChannel, hasMoreByChannel, nextCursorByChannel, isLoading } =
+  const { messagesByChannel, hasMoreByChannel, isLoading } =
     useAppSelector((state) => state.messages)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
@@ -22,14 +22,17 @@ export function MessageList({ channelId }: MessageListProps) {
 
   const messages = useMemo(() => messagesByChannel[channelId] || [], [messagesByChannel, channelId])
   const hasMore = hasMoreByChannel[channelId] ?? false
-  const nextCursor = nextCursorByChannel[channelId]
+  const oldestMessageId = messages[0]?.id
+  const latestMessageId = messages[messages.length - 1]?.id
+  // Distance from the bottom while older messages load, to keep the view in place
+  const scrollFromBottomRef = useRef<number | null>(null)
   const hasFetchedRef = useRef<string | null>(null)
 
   // Fetch initial messages - ONLY ONCE per channel
   useEffect(() => {
     if (channelId && hasFetchedRef.current !== channelId && !messagesByChannel[channelId]) {
       hasFetchedRef.current = channelId
-      dispatch(fetchMessages({ channelId, limit: 50 }))
+      dispatch(fetchMessages({ channelId }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId, dispatch])
@@ -50,9 +53,9 @@ export function MessageList({ channelId }: MessageListProps) {
         const messageElement = document.getElementById(`message-${messageId}`)
         if (messageElement) {
           messageElement.scrollIntoView({ behavior: "smooth", block: "center" })
-          messageElement.classList.add("ring-2", "ring-blue-500", "ring-opacity-50")
+          messageElement.classList.add("ring-2", "ring-blue-500/50")
           setTimeout(() => {
-            messageElement.classList.remove("ring-2", "ring-blue-500", "ring-opacity-50")
+            messageElement.classList.remove("ring-2", "ring-blue-500/50")
           }, 2000)
           // Remove message param from URL
           searchParams.delete("message")
@@ -68,34 +71,31 @@ export function MessageList({ channelId }: MessageListProps) {
     if (!messageId && messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" })
     }
-  }, [messages.length, searchParams])
+  }, [latestMessageId, searchParams])
+
+  // Older messages were added above: stay at the message the user was looking at
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current
+    if (container && scrollFromBottomRef.current !== null) {
+      container.scrollTop = container.scrollHeight - scrollFromBottomRef.current
+    }
+    scrollFromBottomRef.current = null
+  }, [oldestMessageId])
 
   // Load more messages (scroll to top)
   const handleLoadMore = async () => {
-    if (isLoadingMoreRef.current || !hasMore || !nextCursor) return
+    if (isLoadingMoreRef.current || !hasMore || !oldestMessageId) return
 
     isLoadingMoreRef.current = true
     setIsLoadingMore(true)
+    if (messagesContainerRef.current) {
+      const { scrollHeight, scrollTop } = messagesContainerRef.current
+      scrollFromBottomRef.current = scrollHeight - scrollTop
+    }
     try {
-      await dispatch(
-        fetchMessages({ channelId, limit: 50, cursor: nextCursor })
-      ).unwrap()
-
-      // Scroll to maintain position
-      if (messagesContainerRef.current) {
-        const scrollHeight = messagesContainerRef.current.scrollHeight
-        const scrollTop = messagesContainerRef.current.scrollTop
-
-        // After messages are added, restore scroll position
-        setTimeout(() => {
-          if (messagesContainerRef.current) {
-            const newScrollHeight = messagesContainerRef.current.scrollHeight
-            messagesContainerRef.current.scrollTop =
-              scrollTop + (newScrollHeight - scrollHeight)
-          }
-        }, 0)
-      }
+      await dispatch(fetchMessages({ channelId, before: oldestMessageId })).unwrap()
     } catch (error) {
+      scrollFromBottomRef.current = null
       console.error("Failed to load more messages:", error)
     } finally {
       isLoadingMoreRef.current = false

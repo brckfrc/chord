@@ -5,7 +5,8 @@ import { removeMessage } from "@/store/slices/messagesSlice"
 import { Button } from "@/components/ui/button"
 import { Pencil, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useSignalR } from "@/hooks/useSignalR"
+import { getHubRejection, useSignalR } from "@/hooks/useSignalR"
+import { useToast } from "@/hooks/use-toast"
 import { usePermission, GuildPermission } from "@/hooks/usePermission"
 import { DeleteMessageModal } from "@/components/modals/DeleteMessageModal"
 import { ImageAttachment } from "./ImageAttachment"
@@ -13,7 +14,7 @@ import { VideoAttachment } from "./VideoAttachment"
 import { DocumentAttachment } from "./DocumentAttachment"
 import { formatMessageTime } from "@/lib/dateUtils"
 import type { MessageDto } from "@/lib/api/messages"
-import type { AttachmentDto } from "@/lib/api/upload"
+import { isWebUrl, type AttachmentDto } from "@/lib/api/upload"
 
 interface MessageItemProps {
     message: MessageDto
@@ -33,6 +34,7 @@ export function MessageItem({
     isFirstInGroup = false
 }: MessageItemProps) {
     const dispatch = useAppDispatch()
+    const { toast } = useToast()
     const { user } = useAppSelector((state) => state.auth)
     const [isEditing, setIsEditing] = useState(false)
     const [editContent, setEditContent] = useState(message.content)
@@ -59,7 +61,9 @@ export function MessageItem({
             const parsed = JSON.parse(message.attachments)
             console.log("[MessageItem] Parsed attachments:", parsed)
             if (Array.isArray(parsed)) {
-                return parsed as AttachmentDto[]
+                return (parsed as AttachmentDto[]).filter(
+                    (a) => isWebUrl(a?.url) && typeof a.name === "string"
+                )
             }
             return []
         } catch (error) {
@@ -92,6 +96,11 @@ export function MessageItem({
             setIsEditing(false)
         } catch (error) {
             console.error("Failed to edit message:", error)
+            toast({
+                title: "Message not edited",
+                description: getHubRejection(error) ?? "Please try again.",
+                variant: "destructive",
+            })
         } finally {
             setIsUpdating(false)
         }
@@ -165,7 +174,7 @@ export function MessageItem({
         >
             <div className="flex items-start gap-3">
                 {/* Avatar - only show if showAvatar is true */}
-                <div className="flex-shrink-0 w-10">
+                <div className="shrink-0 w-10">
                     {showAvatar ? (
                         <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm">
                             {message.author.username.charAt(0).toUpperCase()}
@@ -195,7 +204,7 @@ export function MessageItem({
                             <textarea
                                 value={editContent}
                                 onChange={(e) => setEditContent(e.target.value)}
-                                className="w-full px-3 py-2 bg-[#383a40] border border-border rounded-md text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                                className="w-full px-3 py-2 bg-[#383a40] border border-border rounded-md text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-primary resize-none"
                                 rows={3}
                                 autoFocus
                                 disabled={isUpdating}
@@ -219,7 +228,7 @@ export function MessageItem({
                         <>
                             {/* Only show content if it's not just zero-width space (used for attachment-only messages) */}
                             {message.content && message.content.trim() && message.content !== "\u200B" && (
-                                <div className="text-sm text-foreground whitespace-pre-wrap break-words">
+                                <div className="text-sm text-foreground whitespace-pre-wrap wrap-break-word">
                                     {renderMessageWithMentions(message.content)}
                                 </div>
                             )}

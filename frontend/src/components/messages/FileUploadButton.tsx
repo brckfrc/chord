@@ -38,9 +38,12 @@ export function FileUploadButton({
 
             const fileArray = Array.from(files)
 
-            for (const file of fileArray) {
+            for (const [index, file] of fileArray.entries()) {
                 // Validate file
-                const error = fileValidation.getErrorMessage(file)
+                const error =
+                    attachments.length + index >= fileValidation.MAX_ATTACHMENTS
+                        ? `A message can have at most ${fileValidation.MAX_ATTACHMENTS} files`
+                        : fileValidation.getErrorMessage(file)
                 if (error) {
                     setPendingUploads((prev) => [
                         ...prev,
@@ -100,7 +103,7 @@ export function FileUploadButton({
                 }
             }
         },
-        [onUploadComplete]
+        [onUploadComplete, attachments.length]
     )
 
     const handleClick = () => {
@@ -176,7 +179,7 @@ export function FileUploadButton({
             {/* Drag overlay - rendered outside for better UX */}
             {isDragOver && (
                 <div
-                    className="fixed inset-0 z-50 bg-primary/10 backdrop-blur-sm flex items-center justify-center"
+                    className="fixed inset-0 z-50 backdrop-blur-xs flex items-center justify-center"
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
@@ -200,7 +203,7 @@ export function FileUploadButton({
                             className="flex items-center gap-2 p-2 rounded hover:bg-[#32353b]"
                         >
                             {/* Preview or icon */}
-                            <div className="w-10 h-10 rounded bg-[#1e1f22] flex items-center justify-center overflow-hidden flex-shrink-0">
+                            <div className="w-10 h-10 rounded bg-[#1e1f22] flex items-center justify-center overflow-hidden shrink-0">
                                 {upload.file.type.startsWith("image/") ? (
                                     <img
                                         src={getPreviewUrl(upload.file) || ""}
@@ -281,7 +284,7 @@ export function FileUploadButton({
                                 </button>
 
                                 {/* File name */}
-                                <div className="absolute bottom-0 left-0 right-0 p-1 bg-gradient-to-t from-black/80 to-transparent">
+                                <div className="absolute bottom-0 left-0 right-0 p-1 bg-linear-to-t from-black/80 to-transparent">
                                     <p className="text-[10px] text-white truncate">{attachment.name}</p>
                                 </div>
                             </div>
@@ -334,7 +337,7 @@ export function FileDropZone({
             {children}
 
             {isDragOver && (
-                <div className="absolute inset-0 z-50 bg-primary/10 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+                <div className="absolute inset-0 z-50 backdrop-blur-xs flex items-center justify-center pointer-events-none">
                     <div className="bg-[#2b2d31] border-2 border-dashed border-primary rounded-xl p-8 text-center">
                         <Upload className="w-12 h-12 text-primary mx-auto mb-4" />
                         <p className="text-lg font-medium text-foreground">Drop files here to upload</p>

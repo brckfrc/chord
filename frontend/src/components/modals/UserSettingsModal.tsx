@@ -327,7 +327,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
               </p>
             </div>
             <div className="space-y-4">
-              <div className="p-4 border rounded-lg bg-muted/50">
+              <div className="p-4 border rounded-lg">
                 <p className="text-sm text-muted-foreground">
                   Voice and video settings will be available soon.
                 </p>
@@ -346,7 +346,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
               </p>
             </div>
             <div className="space-y-4">
-              <div className="p-4 border rounded-lg bg-muted/50">
+              <div className="p-4 border rounded-lg">
                 <p className="text-sm text-muted-foreground">
                   App settings will be available soon.
                 </p>
@@ -365,7 +365,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
               </p>
             </div>
             <div className="space-y-4">
-              <div className="p-4 border rounded-lg bg-muted/50">
+              <div className="p-4 border rounded-lg">
                 <p className="text-sm text-muted-foreground">
                   Privacy and safety settings will be available soon.
                 </p>
@@ -387,7 +387,7 @@ export function UserSettingsModal({ open, onOpenChange }: UserSettingsModalProps
         </DialogHeader>
         <div className="flex flex-1 min-h-0">
           {/* Sidebar */}
-          <div className="w-60 border-r bg-muted/30 flex-shrink-0 overflow-y-auto">
+          <div className="w-60 border-r shrink-0 overflow-y-auto">
             <div className="p-4 space-y-1">
               {categories.map((category) => {
                 const Icon = category.icon

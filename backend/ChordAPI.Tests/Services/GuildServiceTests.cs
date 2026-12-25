@@ -1,4 +1,5 @@
 using ChordAPI.Data;
+using ChordAPI.Hubs;
 using ChordAPI.Models.DTOs;
 using ChordAPI.Models.Entities;
 using ChordAPI.Services;
@@ -472,6 +473,7 @@ public class GuildServiceTests : IDisposable
         Assert.NotNull(result);
         Assert.Equal(newUserId, result.UserId);
         Assert.Equal(guildId, result.GuildId);
+        Assert.Equal("Member", result.Role);
 
         var member = await _context.GuildMembers
             .FirstOrDefaultAsync(gm => gm.GuildId == guildId && gm.UserId == newUserId);
@@ -719,6 +721,104 @@ public class GuildServiceTests : IDisposable
         Assert.NotNull(result);
         var members = result.ToList();
         Assert.Equal(2, members.Count);
+    }
+
+    [Fact]
+    public async Task GetGuildMembersAsync_FillsRoleFromOwnershipAndPermissions()
+    {
+        // Arrange
+        var guildId = Guid.NewGuid();
+        var otherGuildId = Guid.NewGuid();
+        var ownerId = Guid.NewGuid();
+        var adminId = Guid.NewGuid();
+        var moderatorId = Guid.NewGuid();
+        var plainId = Guid.NewGuid();
+
+        _context.Users.AddRange(
+            CreateUser(ownerId, "owner"),
+            CreateUser(adminId, "admin"),
+            CreateUser(moderatorId, "moderator"),
+            CreateUser(plainId, "plain"));
+
+        // The moderator owns another guild: that must not affect the role in this one
+        _context.Guilds.AddRange(
+            new Guild { Id = guildId, Name = "Test Guild", OwnerId = ownerId },
+            new Guild { Id = otherGuildId, Name = "Other Guild", OwnerId = moderatorId });
+
+        _context.GuildMembers.AddRange(
+            new GuildMember { GuildId = guildId, UserId = ownerId },
+            new GuildMember { GuildId = guildId, UserId = adminId },
+            new GuildMember { GuildId = guildId, UserId = moderatorId },
+            new GuildMember { GuildId = guildId, UserId = plainId },
+            new GuildMember { GuildId = otherGuildId, UserId = moderatorId });
+
+        var ownerRole = CreateRole(guildId, Role.OwnerRoleName, Role.OwnerPermissions);
+        var generalRole = CreateRole(guildId, Role.GeneralRoleName, Role.DefaultGeneralPermissions);
+        var adminRole = CreateRole(guildId, "admins",
+            (long)(GuildPermission.Administrator | GuildPermission.ManageGuild));
+        var moderatorRole = CreateRole(guildId, "moderators",
+            (long)(GuildPermission.ManageMessages | GuildPermission.KickMembers));
+        var otherOwnerRole = CreateRole(otherGuildId, Role.OwnerRoleName, Role.OwnerPermissions);
+        _context.Roles.AddRange(ownerRole, generalRole, adminRole, moderatorRole, otherOwnerRole);
+
+        _context.GuildMemberRoles.AddRange(
+            new GuildMemberRole { GuildId = guildId, UserId = ownerId, RoleId = ownerRole.Id },
+            new GuildMemberRole { GuildId = guildId, UserId = adminId, RoleId = generalRole.Id },
+            new GuildMemberRole { GuildId = guildId, UserId = adminId, RoleId = adminRole.Id },
+            new GuildMemberRole { GuildId = guildId, UserId = moderatorId, RoleId = moderatorRole.Id },
+            new GuildMemberRole { GuildId = otherGuildId, UserId = moderatorId, RoleId = otherOwnerRole.Id });
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        // Act
+        var members = (await _guildService.GetGuildMembersAsync(guildId, plainId)).ToList();
+
+        // Assert
+        Assert.Equal(4, members.Count);
+        Assert.All(members, m => Assert.NotNull(m.User));
+        var roles = members.ToDictionary(m => m.UserId, m => m.Role);
+        Assert.Equal("Owner", roles[ownerId]);
+        Assert.Equal("Admin", roles[adminId]);
+        Assert.Equal("Member", roles[moderatorId]);
+        Assert.Equal("Member", roles[plainId]);
+    }
+
+    private static User CreateUser(Guid id, string username) => new()
+    {
+        Id = id,
+        Username = username,
+        Email = $"{username}@example.com",
+        PasswordHash = "hash",
+        DisplayName = username
+    };
+
+    private static Role CreateRole(Guid guildId, string name, long permissions) => new()
+    {
+        Id = Guid.NewGuid(),
+        GuildId = guildId,
+        Name = name,
+        Permissions = permissions
+    };
+
+    [Fact]
+    public async Task GetGuildMembersAsync_ShowsOnlyConnectedUsersAsOnline()
+    {
+        var guildId = Guid.NewGuid();
+        var users = new[] { "requester", "connected", "disconnected" }
+            .Select(name => CreateUser(Guid.NewGuid(), name)).ToList();
+        users.ForEach(u => u.Status = UserStatus.Idle);
+        _context.Users.AddRange(users);
+        _context.Guilds.Add(new Guild { Id = guildId, Name = "Test Guild", OwnerId = users[0].Id });
+        _context.GuildMembers.AddRange(users.Select(u => new GuildMember { GuildId = guildId, UserId = u.Id }));
+        await _context.SaveChangesAsync();
+        ConnectedUsers.Add(users[1].Id);
+
+        var members = (await _guildService.GetGuildMembersAsync(guildId, users[0].Id))
+            .ToDictionary(m => m.UserId, m => m.User!.Status);
+
+        Assert.Equal(UserStatus.Idle, members[users[0].Id]);
+        Assert.Equal(UserStatus.Idle, members[users[1].Id]);
+        Assert.Equal(UserStatus.Offline, members[users[2].Id]);
     }
 
     [Fact]

@@ -61,14 +61,14 @@ Chord is a modern, real-time chat application inspired by Discord, built with .N
 ### Prerequisites
 
 - .NET 10 SDK
-- Node.js 24 — pinned in [`.nvmrc`](./.nvmrc); run `nvm use` before working in `frontend/`
+- Node.js 26 — pinned in [`.nvmrc`](./.nvmrc); run `nvm use` before working in `frontend/`
 - Docker & Docker Compose
 - Git
 
 > **Bumping the Node version** touches two files, not one. [`.nvmrc`](./.nvmrc) is the
 > source of truth for local shells and for CI (`.github/workflows/ci.yml` reads it via
 > `node-version-file`), but the production image pins its own base in
-> [`frontend/Dockerfile`](./frontend/Dockerfile) (`node:24-alpine`, by digest). Change
+> [`frontend/Dockerfile`](./frontend/Dockerfile) (`node:26-alpine`, by digest). Change
 > both together, or local and deployed builds will run different runtimes.
 
 ### Automated Setup (Recommended)
@@ -282,7 +282,9 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the decision tree and detailed 
 
 - BCrypt password hashing
 - JWT authentication with refresh tokens
-- Rate limiting (100 req/min)
+- Rate limiting per user, or per IP address when signed out (100 req/min; login and register 10 req/min per IP)
+  - The client address comes from the last `X-Forwarded-For` entry, accepted only from trusted proxies: loopback and private networks by default, or the CIDR list in `TRUSTED_PROXIES`
+  - Keep the API port reachable only through your reverse proxy (bind it to `127.0.0.1` or firewall it); anyone who reaches it from a trusted network can make up that header
 - CORS protection
 - Input validation (DataAnnotations)
 - SQL injection protection (EF Core)

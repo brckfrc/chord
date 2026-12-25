@@ -20,6 +20,8 @@ import { GuildView } from "@/pages/GuildView"
 import { ChannelView } from "@/pages/ChannelView"
 import { InviteAcceptPage } from "@/pages/InviteAcceptPage"
 
+const USER_RETRY_DELAY_MS = 5000
+
 function AppContent() {
   const location = useLocation()
   const dispatch = useAppDispatch()
@@ -43,7 +45,17 @@ function AppContent() {
     const token = localStorage.getItem("accessToken")
     if (token && !user) {
       hasInitialized.current = true
-      dispatch(getCurrentUser())
+      const loadUser = async () => {
+        try {
+          await dispatch(getCurrentUser()).unwrap()
+        } catch {
+          // Still signed in, so the failure is temporary (network, server error, rate limit)
+          if (localStorage.getItem("accessToken")) {
+            setTimeout(loadUser, USER_RETRY_DELAY_MS)
+          }
+        }
+      }
+      loadUser()
     }
   }, [dispatch, user])
 
@@ -132,9 +144,9 @@ function AppContent() {
 
       {/* Voice Bar - Above UserProfileBar when in voice channel - GLOBAL */}
       {isAuthenticated && activeVoiceChannelId && (
-        <div key="voice-bar" className="fixed bottom-14 left-0 z-[100] pointer-events-auto">
-          {/* VoiceBar - GuildSidebar (w-16) + Sidebar (w-60) = w-[19rem] width */}
-          <div className="w-[19rem]">
+        <div key="voice-bar" className="fixed bottom-14 left-0 z-100 pointer-events-auto">
+          {/* VoiceBar - GuildSidebar (w-16) + Sidebar (w-60) = w-76 width */}
+          <div className="w-76">
             <VoiceBar />
           </div>
         </div>
@@ -142,9 +154,9 @@ function AppContent() {
 
       {/* User Profile Bar - Above all layouts, at the bottom of the screen - ONLY ONCE */}
       {showUserProfileBar && (
-        <div key="user-profile-bar" className="fixed bottom-0 left-0 z-[100] pointer-events-auto">
-          {/* UserProfileBar - GuildSidebar (w-16) + Sidebar (w-60) = w-[19rem] width */}
-          <div className="w-[19rem]">
+        <div key="user-profile-bar" className="fixed bottom-0 left-0 z-100 pointer-events-auto">
+          {/* UserProfileBar - GuildSidebar (w-16) + Sidebar (w-60) = w-76 width */}
+          <div className="w-76">
             <UserProfileBar />
           </div>
         </div>

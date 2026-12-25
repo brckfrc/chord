@@ -110,6 +110,19 @@ const friendsSlice = createSlice({
     clearError: (state) => {
       state.error = null
     },
+    // Status of another user changed (from PresenceHub)
+    updateFriendStatus: (
+      state,
+      action: PayloadAction<{ userId: string; status: number; customStatus?: string }>
+    ) => {
+      const { userId, status, customStatus } = action.payload
+      const friend = state.friends.find((f) => f.otherUser.id === userId)
+      if (friend) {
+        friend.otherUser.status = status
+        friend.otherUser.customStatus = customStatus
+        state.onlineFriends = state.friends.filter((f) => f.otherUser.status === 0)
+      }
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -199,6 +212,6 @@ const friendsSlice = createSlice({
   },
 })
 
-export const { setActiveTab, clearError } = friendsSlice.actions
+export const { setActiveTab, clearError, updateFriendStatus } = friendsSlice.actions
 export default friendsSlice.reducer
 

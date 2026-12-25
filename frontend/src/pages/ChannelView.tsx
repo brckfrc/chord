@@ -9,8 +9,9 @@ import {
   addTypingUser,
   removeTypingUser,
   clearMessages,
-  clearTypingUsers,
+  fetchMessages,
 } from "@/store/slices/messagesSlice"
+import { clearChannelUnread } from "@/store/slices/channelsSlice"
 import { fetchUnreadMentionCount } from "@/store/slices/mentionsSlice"
 import { MessageList } from "@/components/messages/MessageList"
 import { MessageComposer } from "@/components/messages/MessageComposer"
@@ -33,9 +34,7 @@ export function ChannelView() {
   const { messagesByChannel } = useAppSelector((state) => state.messages)
   const { user } = useAppSelector((state) => state.auth)
   const { unreadCount } = useAppSelector((state) => state.mentions)
-  const previousChannelIdRef = useRef<string | undefined>(undefined)
-  const previousChannelWasTextRef = useRef<boolean>(false)
-  const chatInvokeRef = useRef<typeof chatInvoke | null>(null)
+  const joinedChannelIdRef = useRef<string | undefined>(undefined)
   const [showMentionsPanel, setShowMentionsPanel] = useState(false)
 
   // Get current channel info
@@ -72,43 +71,25 @@ export function ChannelView() {
     }
   )
 
-  // Store chatInvoke in ref to avoid dependency issues
+  // Join the channel's SignalR group (also adds the user to the guild group for voice events).
+  // Groups belong to a connection, so this has to run again after every reconnect.
   useEffect(() => {
-    chatInvokeRef.current = chatInvoke
-  }, [chatInvoke])
-
-  // Join/Leave channel on route change
-  // This ensures users are added to the guild SignalR group for voice events
-  useEffect(() => {
-    if (!channelId || !isChatConnected || !chatInvokeRef.current) {
+    if (!channelId || !isChatConnected) {
       return
     }
 
-    // Skip if we're already joined to this channel
-    if (previousChannelIdRef.current === channelId) {
-      return
-    }
+    let isCancelled = false
 
     const joinChannel = async () => {
       try {
-        // Leave previous channel
-        if (previousChannelIdRef.current && chatInvokeRef.current) {
-          await chatInvokeRef.current("LeaveChannel", previousChannelIdRef.current)
-          // Only clear messages if previous channel was a text channel
-          if (previousChannelWasTextRef.current) {
-            dispatch(clearMessages(previousChannelIdRef.current))
-            dispatch(clearTypingUsers(previousChannelIdRef.current))
-          }
-        }
+        await chatInvoke("JoinChannel", channelId)
+        if (isCancelled) return
 
-        // Join new channel (also adds user to guild group for voice events)
-        if (chatInvokeRef.current) {
-          await chatInvokeRef.current("JoinChannel", channelId)
-          previousChannelIdRef.current = channelId
-          // Store whether this channel is a text channel for future cleanup
-          const channel = channels.find((c) => c.id === channelId)
-          previousChannelWasTextRef.current = channel?.type === ChannelType.Text || channel?.type === ChannelType.Announcement
+        // Joining the same channel again means the connection dropped: load what we missed
+        if (joinedChannelIdRef.current === channelId) {
+          dispatch(fetchMessages({ channelId }))
         }
+        joinedChannelIdRef.current = channelId
       } catch (error) {
         console.error("Failed to join channel:", error)
       }
@@ -116,13 +97,20 @@ export function ChannelView() {
 
     joinChannel()
 
-    // Cleanup: Leave channel on unmount or channel change
     return () => {
-      if (channelId && isChatConnected && chatInvokeRef.current) {
-        chatInvokeRef.current("LeaveChannel", channelId).catch(console.error)
-      }
+      isCancelled = true
+      chatInvoke("LeaveChannel", channelId).catch(console.error)
     }
-  }, [channelId, isChatConnected, channels, dispatch])
+  }, [channelId, isChatConnected, chatInvoke, dispatch])
+
+  // Drop the messages when leaving the channel, they go stale without live updates
+  useEffect(() => {
+    if (!channelId) return
+
+    return () => {
+      dispatch(clearMessages(channelId))
+    }
+  }, [channelId, dispatch])
 
   // SignalR event listeners
   useEffect(() => {
@@ -132,8 +120,9 @@ export function ChannelView() {
 
     // ReceiveMessage event
     const handleReceiveMessage = (message: MessageDto) => {
-      // SignalR group ensures we only receive messages for channels we've joined
-      dispatch(addMessage({ channelId, message }))
+      if (message.channelId === channelId) {
+        dispatch(addMessage({ channelId, message }))
+      }
     }
 
     // MessageEdited event
@@ -232,27 +221,22 @@ export function ChannelView() {
       // Get the latest message ID (messages are ordered by createdAt, newest at the end)
       const messages = messagesByChannel[channelId]
       const latestMessage = messages[messages.length - 1]
-      if (latestMessage) {
-        // Mark as read with the latest message ID
-        messagesApi.markChannelAsRead(channelId, latestMessage.id).catch((error) => {
+      messagesApi
+        .markChannelAsRead(channelId, latestMessage.id)
+        .then(() => dispatch(clearChannelUnread(channelId)))
+        .catch((error) => {
           console.error("Failed to mark channel as read:", error)
         })
-      } else {
-        // If no valid message, just mark as read without messageId
-        messagesApi.markChannelAsRead(channelId).catch((error) => {
-          console.error("Failed to mark channel as read:", error)
-        })
-      }
     }
-  }, [channelId, isTextChannel, messagesByChannel])
+  }, [channelId, isTextChannel, messagesByChannel, dispatch])
 
   // Show VoiceRoom for voice channels
   if (!isTextChannel) {
     return (
       <div className="flex h-full flex-col bg-background">
         {/* Channel Header */}
-        <div className="h-12 border-b border-border px-4 flex items-center shadow-sm flex-shrink-0">
-          <Mic className="h-5 w-5 text-muted-foreground mr-2 flex-shrink-0" />
+        <div className="h-12 border-b border-border px-4 flex items-center shadow-xs shrink-0">
+          <Mic className="h-5 w-5 text-muted-foreground mr-2 shrink-0" />
           <h2 className="text-base font-semibold text-foreground truncate">
             {currentChannel?.name || "Voice Channel"}
           </h2>
@@ -269,12 +253,12 @@ export function ChannelView() {
   return (
     <div className="flex h-full flex-col bg-background">
       {/* Channel Header */}
-      <div className="h-12 border-b border-border px-4 flex items-center justify-between shadow-sm flex-shrink-0">
+      <div className="h-12 border-b border-border px-4 flex items-center justify-between shadow-xs shrink-0">
         <div className="flex items-center flex-1 min-w-0">
           {currentChannel?.type === ChannelType.Announcement ? (
-            <Megaphone className="h-5 w-5 text-muted-foreground mr-2 flex-shrink-0" />
+            <Megaphone className="h-5 w-5 text-muted-foreground mr-2 shrink-0" />
           ) : (
-            <Hash className="h-5 w-5 text-muted-foreground mr-2 flex-shrink-0" />
+            <Hash className="h-5 w-5 text-muted-foreground mr-2 shrink-0" />
           )}
           <h2 className="text-base font-semibold text-foreground truncate">
             {currentChannel?.name || `Channel ${channelId?.substring(0, 8)}...`}
@@ -289,7 +273,7 @@ export function ChannelView() {
           variant="ghost"
           size="icon"
           onClick={() => setShowMentionsPanel(true)}
-          className="h-8 w-8 relative flex-shrink-0"
+          className="h-8 w-8 relative shrink-0"
           title="Mentions"
         >
           <Bell className="h-4 w-4" />

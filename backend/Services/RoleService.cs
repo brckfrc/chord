@@ -69,6 +69,7 @@ public class RoleService : IRoleService
         // Check permission
         await _permissionService.CheckPermissionAsync(guildId, requesterId, GuildPermission.ManageRoles,
             "You don't have permission to create roles");
+        await EnsureCanGrantAsync(guildId, requesterId, dto.Permissions);
 
         // Validate name
         if (string.IsNullOrWhiteSpace(dto.Name))
@@ -167,6 +168,8 @@ public class RoleService : IRoleService
 
         if (dto.Permissions.HasValue)
         {
+            // Permissions the role already has are not being granted here
+            await EnsureCanGrantAsync(role.GuildId, requesterId, dto.Permissions.Value & ~role.Permissions);
             role.Permissions = dto.Permissions.Value;
         }
 
@@ -230,7 +233,15 @@ public class RoleService : IRoleService
         await _permissionService.CheckPermissionAsync(guildId, requesterId, GuildPermission.ManageRoles,
             "You don't have permission to reorder roles");
 
-        var userHighestPosition = await _permissionService.GetHighestRolePositionAsync(guildId, requesterId);
+        var isOwner = await _permissionService.IsOwnerAsync(guildId, requesterId);
+        var userHighestPosition = isOwner
+            ? Role.OwnerPosition
+            : await _permissionService.GetHighestRolePositionAsync(guildId, requesterId);
+
+        if (roleIds.Distinct().Count() != roleIds.Count)
+        {
+            throw new ArgumentException("Roles must be listed once");
+        }
 
         // Get all non-system roles
         var roles = await _context.Roles
@@ -247,17 +258,22 @@ public class RoleService : IRoleService
             }
 
             // User can only reorder roles below their own highest role
-            if (role.Position <= userHighestPosition && !await _permissionService.IsOwnerAsync(guildId, requesterId))
+            if (!isOwner && role.Position <= userHighestPosition)
             {
                 throw new UnauthorizedAccessException("Cannot reorder roles above your own role");
             }
         }
 
-        // Update positions (starting from 1, since 0 is for owner)
+        // The owner's list starts at 1 (0 is for owner). Others only reorder the listed roles
+        // among the positions these already have, so none can move above the requester's own role.
+        var positions = isOwner
+            ? Enumerable.Range(1, roleIds.Count).ToList()
+            : roles.Where(r => roleIds.Contains(r.Id)).Select(r => r.Position).Order().ToList();
+
         for (int i = 0; i < roleIds.Count; i++)
         {
             var role = roles.First(r => r.Id == roleIds[i]);
-            role.Position = i + 1;
+            role.Position = positions[i];
         }
 
         await _context.SaveChangesAsync();
@@ -284,6 +300,7 @@ public class RoleService : IRoleService
         {
             throw new UnauthorizedAccessException("You don't have permission to assign this role");
         }
+        await EnsureCanGrantAsync(guildId, requesterId, role.Permissions);
 
         // Check if target user is a member
         var membership = await _context.GuildMembers
@@ -374,6 +391,23 @@ public class RoleService : IRoleService
             .ToListAsync();
 
         return roles;
+    }
+
+    /// <summary>
+    /// Throws if the permissions include one the requester does not have. Owners and administrators have all.
+    /// </summary>
+    private async Task EnsureCanGrantAsync(Guid guildId, Guid requesterId, long permissions)
+    {
+        var held = await _permissionService.GetUserPermissionsAsync(guildId, requesterId);
+        if ((held & GuildPermission.Administrator) != 0)
+        {
+            return;
+        }
+
+        if ((permissions & ~(long)held) != 0)
+        {
+            throw new UnauthorizedAccessException("You can't grant permissions you don't have");
+        }
     }
 
     public async Task CreateDefaultRolesAsync(Guid guildId, Guid ownerId)

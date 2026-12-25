@@ -1,6 +1,6 @@
 import { FileText, FileSpreadsheet, FileImage, FileArchive, Download } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { fileValidation } from "@/lib/api/upload"
+import { fileValidation, isWebUrl } from "@/lib/api/upload"
 import type { AttachmentDto } from "@/lib/api/upload"
 
 interface DocumentAttachmentProps {
@@ -46,12 +46,14 @@ function getFileTypeLabel(name: string): string {
 export function DocumentAttachment({ attachment, className }: DocumentAttachmentProps) {
     // Open in new tab when clicking on file card
     const handleOpenInNewTab = () => {
-        window.open(attachment.url, "_blank")
+        if (!isWebUrl(attachment.url)) return
+        window.open(attachment.url, "_blank", "noopener,noreferrer")
     }
 
     // Download directly when clicking download button (no navigation)
     const handleDownload = async (e: React.MouseEvent) => {
         e.stopPropagation()
+        if (!isWebUrl(attachment.url)) return
 
         try {
             const response = await fetch(attachment.url)
@@ -69,7 +71,7 @@ export function DocumentAttachment({ attachment, className }: DocumentAttachment
         } catch (error) {
             // Fallback: open in new tab
             console.error("Download failed, opening in new tab:", error)
-            window.open(attachment.url, "_blank")
+            handleOpenInNewTab()
         }
     }
 
@@ -82,7 +84,7 @@ export function DocumentAttachment({ attachment, className }: DocumentAttachment
             onClick={handleOpenInNewTab}
         >
             {/* File icon */}
-            <div className="flex-shrink-0">{getFileIcon(attachment.name)}</div>
+            <div className="shrink-0">{getFileIcon(attachment.name)}</div>
 
             {/* File info */}
             <div className="flex-1 min-w-0">
@@ -97,7 +99,7 @@ export function DocumentAttachment({ attachment, className }: DocumentAttachment
             {/* Download button */}
             <button
                 onClick={handleDownload}
-                className="flex-shrink-0 p-2 rounded-md bg-[#3f4147] hover:bg-[#4f5157] transition-colors opacity-0 group-hover:opacity-100"
+                className="shrink-0 p-2 rounded-md bg-[#3f4147] hover:bg-[#4f5157] transition-colors opacity-0 group-hover:opacity-100"
             >
                 <Download className="w-4 h-4 text-foreground" />
             </button>

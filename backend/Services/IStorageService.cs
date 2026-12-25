@@ -17,6 +17,19 @@ public interface IStorageService
     Task<UploadResponseDto> UploadFileAsync(IFormFile file, Guid userId);
 
     /// <summary>
+    /// Gets the object name from a file URL, or null if the URL is not a plain object URL of our storage
+    /// </summary>
+    /// <param name="fileUrl">URL of the file</param>
+    string? GetObjectName(string? fileUrl);
+
+    /// <summary>
+    /// Checks whether the URL points to a file uploaded by the user, or to the user's own avatar
+    /// </summary>
+    /// <param name="fileUrl">URL of the file</param>
+    /// <param name="userId">ID of the user</param>
+    bool IsUserFile(string? fileUrl, Guid userId);
+
+    /// <summary>
     /// Deletes a file from storage
     /// </summary>
     /// <param name="fileUrl">URL of the file to delete</param>

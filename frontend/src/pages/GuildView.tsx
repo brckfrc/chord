@@ -32,7 +32,7 @@ export function GuildView() {
   return (
     <div className="flex h-full flex-col bg-background">
       {/* Guild Header */}
-      <div className="h-12 border-b border-border px-4 flex items-center shadow-sm">
+      <div className="h-12 border-b border-border px-4 flex items-center shadow-xs">
         <h2 className="text-base font-semibold">
           {isLoading ? "Loading..." : "Guild"}
         </h2>

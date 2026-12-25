@@ -5,9 +5,10 @@ namespace ChordAPI.Services;
 public interface IDirectMessageService
 {
     /// <summary>
-    /// Get paginated messages from a DM channel
+    /// Get paginated messages from a DM channel.
+    /// With before, returns the messages older than that message and ignores page.
     /// </summary>
-    Task<List<DirectMessageDto>> GetMessagesAsync(Guid userId, Guid channelId, int page = 1, int pageSize = 50);
+    Task<List<DirectMessageDto>> GetMessagesAsync(Guid userId, Guid channelId, int page = 1, int pageSize = 50, Guid? before = null);
 
     /// <summary>
     /// Send a new message in a DM channel
