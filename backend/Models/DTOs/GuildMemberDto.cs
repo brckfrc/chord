@@ -9,7 +9,7 @@ public class GuildMemberDto
     public string Role { get; set; } = "Member"; // Owner, Admin, Member
 
     // User bilgisi
-    public UserDto? User { get; set; }
+    public PublicUserDto? User { get; set; }
 }
 
 

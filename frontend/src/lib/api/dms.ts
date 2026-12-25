@@ -1,11 +1,11 @@
 import { api } from "../api"
-import { type UserDto } from "./auth"
+import { type PublicUserDto } from "./auth"
 
 export interface DirectMessageChannelDto {
   id: string
   createdAt: string
   lastMessageAt?: string
-  otherUser: UserDto
+  otherUser: PublicUserDto
   lastMessage?: DirectMessageDto
   unreadCount: number
 }
@@ -18,7 +18,7 @@ export interface DirectMessageDto {
   createdAt: string
   editedAt?: string
   isDeleted: boolean
-  sender: UserDto
+  sender: PublicUserDto
 }
 
 export interface SendDirectMessageDto {

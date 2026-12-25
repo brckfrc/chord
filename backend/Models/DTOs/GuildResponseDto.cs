@@ -11,7 +11,7 @@ public class GuildResponseDto
     public DateTime UpdatedAt { get; set; }
 
     // Owner bilgisi
-    public UserDto? Owner { get; set; }
+    public PublicUserDto? Owner { get; set; }
 
     // Member count
     public int MemberCount { get; set; }

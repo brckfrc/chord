@@ -156,7 +156,7 @@ public class DMChannelService : IDMChannelService
                     CreatedAt = lastMessage.CreatedAt,
                     EditedAt = lastMessage.EditedAt,
                     IsDeleted = lastMessage.IsDeleted,
-                    Sender = lastMessage.Sender.ToDto()
+                    Sender = lastMessage.Sender.ToPublicDto()
                 };
             }
         }
@@ -166,7 +166,7 @@ public class DMChannelService : IDMChannelService
             Id = channel.Id,
             CreatedAt = channel.CreatedAt,
             LastMessageAt = channel.LastMessageAt,
-            OtherUser = otherUser.ToDto(),
+            OtherUser = otherUser.ToPublicDto(),
             LastMessage = lastMessageDto,
             UnreadCount = unreadCount
         };

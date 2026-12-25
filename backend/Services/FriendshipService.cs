@@ -356,7 +356,7 @@ public class FriendshipService : IFriendshipService
             Status = friendship.Status,
             CreatedAt = friendship.CreatedAt,
             AcceptedAt = friendship.AcceptedAt,
-            OtherUser = otherUser.ToDto()
+            OtherUser = otherUser.ToPublicDto()
         };
     }
 }

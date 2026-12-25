@@ -29,6 +29,9 @@ export interface UserDto {
   createdAt: string
 }
 
+// What the API returns about other users
+export type PublicUserDto = Omit<UserDto, "email">
+
 export interface UpdateStatusDto {
   status: number
   customStatus?: string

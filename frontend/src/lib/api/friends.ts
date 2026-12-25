@@ -1,5 +1,5 @@
 import { api } from "../api"
-import { type UserDto } from "./auth"
+import { type PublicUserDto } from "./auth"
 
 export interface FriendDto {
   id: string
@@ -17,7 +17,7 @@ export interface FriendshipResponseDto {
   status: number // FriendshipStatus: 0 = Pending, 1 = Accepted, 2 = Blocked
   createdAt: string
   acceptedAt?: string
-  otherUser: UserDto
+  otherUser: PublicUserDto
 }
 
 export interface FriendRequestDto {
@@ -25,8 +25,8 @@ export interface FriendRequestDto {
 }
 
 export interface PendingFriendRequestDto extends FriendshipResponseDto {
-  requester: UserDto
-  addressee: UserDto
+  requester: PublicUserDto
+  addressee: PublicUserDto
 }
 
 export const friendsApi = {

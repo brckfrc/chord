@@ -14,6 +14,6 @@ public class DirectMessageDto
     public bool IsDeleted { get; set; }
 
     // Sender information
-    public UserDto Sender { get; set; } = null!;
+    public PublicUserDto Sender { get; set; } = null!;
 }
 

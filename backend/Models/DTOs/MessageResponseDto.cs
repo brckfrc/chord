@@ -22,6 +22,6 @@ public class MessageResponseDto
     /// <summary>
     /// Author information (nested)
     /// </summary>
-    public UserDto Author { get; set; } = null!;
+    public PublicUserDto Author { get; set; } = null!;
 }
 

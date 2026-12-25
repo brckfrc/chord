@@ -59,7 +59,7 @@ public class DirectMessageService : IDirectMessageService
             CreatedAt = dm.CreatedAt,
             EditedAt = dm.EditedAt,
             IsDeleted = dm.IsDeleted,
-            Sender = dm.Sender.ToDto()
+            Sender = dm.Sender.ToPublicDto()
         }).ToList();
     }
 
@@ -126,7 +126,7 @@ public class DirectMessageService : IDirectMessageService
             CreatedAt = messageWithSender.CreatedAt,
             EditedAt = messageWithSender.EditedAt,
             IsDeleted = messageWithSender.IsDeleted,
-            Sender = messageWithSender.Sender.ToDto()
+            Sender = messageWithSender.Sender.ToPublicDto()
         };
     }
 
@@ -174,7 +174,7 @@ public class DirectMessageService : IDirectMessageService
             CreatedAt = message.CreatedAt,
             EditedAt = message.EditedAt,
             IsDeleted = message.IsDeleted,
-            Sender = message.Sender.ToDto()
+            Sender = message.Sender.ToPublicDto()
         };
     }
 

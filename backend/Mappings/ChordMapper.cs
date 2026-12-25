@@ -11,7 +11,10 @@ namespace ChordAPI.Mappings;
 [Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
 public static partial class ChordMapper
 {
+    // Own account only: contains the email address.
     public static partial UserDto ToDto(this User user);
+
+    public static partial PublicUserDto ToPublicDto(this User user);
 
     [MapProperty("Members.Count", nameof(GuildResponseDto.MemberCount))]
     [MapProperty("Channels.Count", nameof(GuildResponseDto.ChannelCount))]

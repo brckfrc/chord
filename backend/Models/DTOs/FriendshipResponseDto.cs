@@ -15,6 +15,6 @@ public class FriendshipResponseDto
     public DateTime? AcceptedAt { get; set; }
 
     // User information for the other party (not the current user)
-    public UserDto OtherUser { get; set; } = null!;
+    public PublicUserDto OtherUser { get; set; } = null!;
 }
 
