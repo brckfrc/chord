@@ -701,17 +701,20 @@ public class ChatHub : Hub
     /// <summary>
     /// Get all users currently active in a voice channel
     /// </summary>
-    public Task<List<object>> GetVoiceChannelUsers(string channelId)
+    public async Task<List<object>> GetVoiceChannelUsers(string channelId)
     {
         var userId = GetUserId();
 
         _logger.LogDebug("User {UserId} requested active users in voice channel {ChannelId}", userId, channelId);
 
+        // Throws if the user is not a member of the channel's guild
+        await _channelService.GetChannelByIdAsync(Guid.Parse(channelId), userId);
+
         lock (_voiceChannelUsers)
         {
             if (!_voiceChannelUsers.ContainsKey(channelId))
             {
-                return Task.FromResult(new List<object>());
+                return new List<object>();
             }
 
             var users = _voiceChannelUsers[channelId]
@@ -727,7 +730,7 @@ public class ChatHub : Hub
                 .Cast<object>()
                 .ToList();
 
-            return Task.FromResult(users);
+            return users;
         }
     }
 
