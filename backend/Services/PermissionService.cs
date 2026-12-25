@@ -125,12 +125,11 @@ public class PermissionService : IPermissionService
     {
         var highestPosition = await _context.GuildMemberRoles
             .Where(gmr => gmr.GuildId == guildId && gmr.UserId == userId)
-            .Include(gmr => gmr.Role)
-            .Select(gmr => gmr.Role.Position)
-            .DefaultIfEmpty(Role.GeneralPosition) // Default to general role position if no roles
+            .Select(gmr => (int?)gmr.Role.Position)
             .MinAsync();
 
-        return highestPosition;
+        // Default to general role position if no roles
+        return highestPosition ?? Role.GeneralPosition;
     }
 }
 
