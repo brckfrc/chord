@@ -317,7 +317,7 @@ export function FriendsHome() {
                   "px-4 py-1.5 rounded text-sm font-medium transition-colors",
                   activeTab === tab.id
                     ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {tab.label}

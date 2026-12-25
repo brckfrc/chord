@@ -157,7 +157,7 @@ export function FriendsSidebar() {
                     "h-12 px-4 flex items-center justify-between border-b border-border shadow-xs transition-colors shrink-0 cursor-pointer",
                     isFriendsActive
                         ? "bg-accent text-foreground"
-                        : "hover:bg-accent/50 text-muted-foreground hover:text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                 )}
             >
                 <div className="flex items-center gap-2">

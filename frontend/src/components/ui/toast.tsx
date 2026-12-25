@@ -33,7 +33,7 @@ const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
         </div>
         {onClose && (
           <button
-            className="absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 group-hover:opacity-100"
+            className="absolute right-2 top-2 rounded-md p-1 opacity-0 transition-opacity hover:text-foreground focus:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 group-hover:opacity-100"
             onClick={onClose}
           >
             <X className="h-4 w-4" />

@@ -91,7 +91,7 @@ export function RoleManagement({ guildId }: RoleManagementProps) {
                             key={role.id}
                             className={cn(
                                 "flex items-center justify-between p-3 rounded-lg border",
-                                role.isSystemRole ? "bg-muted/50" : "bg-background"
+                                !role.isSystemRole && "bg-background"
                             )}
                         >
                             <div className="flex items-center gap-3">
@@ -282,8 +282,8 @@ function RoleModal({ open, onOpenChange, title, role, onSubmit }: RoleModalProps
                                     className={cn(
                                         "flex items-center gap-2 p-2 rounded cursor-pointer text-sm",
                                         (permissions & (value as bigint)) !== 0n
-                                            ? "bg-primary/20 border border-primary"
-                                            : "bg-muted hover:bg-muted/80"
+                                            ? "border border-primary"
+                                            : "bg-muted"
                                     )}
                                 >
                                     <input

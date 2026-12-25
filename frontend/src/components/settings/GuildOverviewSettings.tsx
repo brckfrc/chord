@@ -139,7 +139,7 @@ export function GuildOverviewSettings({ guildId, guildName }: GuildOverviewSetti
       {isOwner && (
         <div className="pt-6 border-t border-border">
           <h4 className="text-sm font-semibold text-destructive mb-4">Danger Zone</h4>
-          <div className="p-4 border border-destructive/50 rounded-lg bg-destructive/5">
+          <div className="p-4 border rounded-lg">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium">Delete Server</p>

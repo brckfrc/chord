@@ -273,7 +273,7 @@ export function UserVoiceModal({
             <div className="px-2 space-y-0.5">
               <Button
                 variant="ghost"
-                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-transparent"
                 onClick={handleKickUser}
                 disabled={isCurrentUser}
               >
@@ -282,7 +282,7 @@ export function UserVoiceModal({
               </Button>
               <Button
                 variant="ghost"
-                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+                className="w-full justify-start text-sm h-9 px-3 text-destructive hover:text-destructive hover:bg-transparent"
                 onClick={handleBanUser}
                 disabled={isCurrentUser}
               >

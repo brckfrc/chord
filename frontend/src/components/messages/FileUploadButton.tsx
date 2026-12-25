@@ -176,7 +176,7 @@ export function FileUploadButton({
             {/* Drag overlay - rendered outside for better UX */}
             {isDragOver && (
                 <div
-                    className="fixed inset-0 z-50 bg-primary/10 backdrop-blur-xs flex items-center justify-center"
+                    className="fixed inset-0 z-50 backdrop-blur-xs flex items-center justify-center"
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
@@ -334,7 +334,7 @@ export function FileDropZone({
             {children}
 
             {isDragOver && (
-                <div className="absolute inset-0 z-50 bg-primary/10 backdrop-blur-xs flex items-center justify-center pointer-events-none">
+                <div className="absolute inset-0 z-50 backdrop-blur-xs flex items-center justify-center pointer-events-none">
                     <div className="bg-[#2b2d31] border-2 border-dashed border-primary rounded-xl p-8 text-center">
                         <Upload className="w-12 h-12 text-primary mx-auto mb-4" />
                         <p className="text-lg font-medium text-foreground">Drop files here to upload</p>

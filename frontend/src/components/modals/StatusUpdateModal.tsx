@@ -165,7 +165,7 @@ export function StatusUpdateModal({ open, onOpenChange, anchorRef }: StatusUpdat
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors text-left",
                 selectedStatus === option.value
-                  ? "bg-primary/20 text-primary-foreground"
+                  ? "text-primary-foreground"
                   : "text-foreground hover:bg-muted",
                 (isLoading || selectedStatus === option.value) && "opacity-50 cursor-not-allowed"
               )}

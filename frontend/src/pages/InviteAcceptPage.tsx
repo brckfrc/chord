@@ -125,7 +125,7 @@ export function InviteAcceptPage() {
               className="w-20 h-20 rounded-full mx-auto"
             />
           ) : (
-            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+            <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto">
               <Hash className="w-10 h-10 text-primary" />
             </div>
           )}
@@ -171,7 +171,7 @@ export function InviteAcceptPage() {
 
         {/* Status Messages */}
         {isInvalid && (
-          <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 space-y-2">
+          <div className="border rounded-lg p-4 space-y-2">
             {!invite.isActive && (
               <div className="flex items-center gap-2 text-destructive">
                 <XCircle className="w-4 h-4" />
