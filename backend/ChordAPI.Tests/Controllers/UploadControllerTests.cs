@@ -98,6 +98,29 @@ public class UploadControllerTests : IDisposable
             It.IsAny<byte[]>(), $"guilds/{guildId}/icon.webp", "image/webp"), Times.Once);
     }
 
+    [Fact]
+    public async Task DeleteFile_OwnFile_DeletesIt()
+    {
+        var fileUrl = $"{PublicUrl}{_userId}/file.pdf";
+        _storageServiceMock.Setup(s => s.IsUserFile(fileUrl, _userId)).Returns(true);
+
+        Assert.IsType<NoContentResult>(await _controller.DeleteFile(fileUrl));
+
+        _storageServiceMock.Verify(s => s.DeleteFileAsync(fileUrl), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteFile_NotOwnFile_Returns403()
+    {
+        var fileUrl = $"{PublicUrl}{Guid.NewGuid()}/file.pdf";
+        _storageServiceMock.Setup(s => s.IsUserFile(fileUrl, _userId)).Returns(false);
+
+        var result = Assert.IsType<ObjectResult>(await _controller.DeleteFile(fileUrl));
+
+        Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
+        _storageServiceMock.Verify(s => s.DeleteFileAsync(It.IsAny<string>()), Times.Never);
+    }
+
     private static string GetUrl(ActionResult<AvatarUploadResponseDto> result)
     {
         var ok = Assert.IsType<OkObjectResult>(result.Result);

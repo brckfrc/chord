@@ -91,6 +91,7 @@ public class UploadController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DeleteFile([FromQuery] string fileUrl)
     {
         try
@@ -108,10 +109,9 @@ public class UploadController : ControllerBase
                 return BadRequest(new { message = "File URL is required" });
             }
 
-            // Verify the file belongs to the user (URL contains userId)
-            if (!fileUrl.Contains(userId.ToString()))
+            if (!_storageService.IsUserFile(fileUrl, userId))
             {
-                return Unauthorized(new { message = "You can only delete your own files" });
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "You can only delete your own files" });
             }
 
             await _storageService.DeleteFileAsync(fileUrl);
