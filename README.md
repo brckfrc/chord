@@ -51,7 +51,7 @@ Chord is a modern, real-time chat application inspired by Discord, built with .N
 | **Backend**     | .NET 10, EF Core 10, SQL Server, Redis, SignalR, JWT    |
 | **Frontend**    | React 18, TypeScript, Vite, Redux Toolkit, Tailwind CSS |
 | **Voice/Video** | LiveKit (WebRTC SFU), Coturn (STUN/TURN)                |
-| **Storage**     | MinIO (S3-compatible object storage)                    |
+| **Storage**     | Silo (MinIO fork, S3-compatible object storage)         |
 | **CI/CD**       | GitHub Actions, Docker, Blue-Green deployment           |
 
 ---
