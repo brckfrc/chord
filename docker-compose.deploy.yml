@@ -39,10 +39,11 @@ services:
     mem_limit: 2g
     healthcheck:
       test: ["CMD-SHELL", "/bin/bash /healthcheck-sql.sh || exit 1"]
-      interval: 15s
+      interval: 30s
       timeout: 15s
-      retries: 5
+      retries: 3
       start_period: 60s
+      start_interval: 10s
 
   redis:
     image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
@@ -61,9 +62,11 @@ services:
     command: redis-server --appendonly yes
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
+      interval: 30s
       timeout: 3s
-      retries: 5
+      retries: 3
+      start_period: 10s
+      start_interval: 5s
 
   minio:
     image: pgsty/silo:latest@sha256:4689ceceda2aa0fd266c3c25036442a5c3af47abff78598a29c6df567c0942b8
@@ -83,10 +86,11 @@ services:
     command: server /data --console-address ":9001"
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
-      retries: 5
+      retries: 3
       start_period: 10s
+      start_interval: 5s
 
   livekit:
     image: livekit/livekit-server:latest@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
@@ -110,10 +114,11 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:7880"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
-      retries: 5
+      retries: 3
       start_period: 10s
+      start_interval: 5s
 
   coturn:
     image: coturn/coturn:latest@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
@@ -171,10 +176,11 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
-      interval: 10s
+      interval: 30s
       timeout: 3s
-      retries: 5
+      retries: 3
       start_period: 30s
+      start_interval: 5s
 
   frontend-blue:
     image: ${REGISTRY:-ghcr.io}/${GITHUB_REPO:-chord}/frontend:${IMAGE_TAG:-latest}
@@ -187,10 +193,11 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/health"]
-      interval: 10s
+      interval: 30s
       timeout: 3s
       retries: 3
       start_period: 10s
+      start_interval: 5s
 
   # ===========================================
   # GREEN STACK
@@ -235,10 +242,11 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
-      interval: 10s
+      interval: 30s
       timeout: 3s
-      retries: 5
+      retries: 3
       start_period: 30s
+      start_interval: 5s
 
   frontend-green:
     image: ${REGISTRY:-ghcr.io}/${GITHUB_REPO:-chord}/frontend:${IMAGE_TAG:-latest}
@@ -251,10 +259,11 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/health"]
-      interval: 10s
+      interval: 30s
       timeout: 3s
       retries: 3
       start_period: 10s
+      start_interval: 5s
 
 volumes:
   sqlserver_data:
