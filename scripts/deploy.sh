@@ -287,7 +287,10 @@ stop_stack() {
     local stack=$1
     
     log_info "Stopping $stack stack..."
-    docker compose "${COMPOSE_FILES[@]}" --profile "$stack" down --remove-orphans 2>/dev/null || true
+    # Name the two services: "down" would take the shared infrastructure with it.
+    # The infra profile is needed because the API depends on sqlserver.
+    docker compose "${COMPOSE_FILES[@]}" --profile infra --profile "$stack" rm --stop --force "api-$stack" "frontend-$stack" || \
+        log_warn "Could not stop $stack stack, its containers are still running"
 }
 
 rollback() {
@@ -302,7 +305,8 @@ rollback() {
     # Ensure active stack is still running
     if [ "$active_stack" != "none" ]; then
         log_info "Ensuring $active_stack stack is running..."
-        docker compose "${COMPOSE_FILES[@]}" --profile infra --profile "$active_stack" up -d
+        # --no-recreate: IMAGE_TAG is the failed version here, a plain "up" would move the active stack to it
+        docker compose "${COMPOSE_FILES[@]}" --profile infra --profile "$active_stack" up -d --no-recreate
 
         # Only update Caddy if not YunoHost
         if ! is_yunohost_deployment; then

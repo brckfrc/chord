@@ -424,7 +424,7 @@ After confirming green stack is working:
 ```bash
 docker compose -f docker-compose.deploy.yml \
                -f docker-compose.yunohost.yml \
-               --profile blue down
+               --profile infra --profile blue rm --stop --force api-blue frontend-blue
 ```
 
 ### Next Deployment
